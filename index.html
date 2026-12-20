@@ -3,790 +3,485 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0066cc">
+    <meta name="theme-color" content="#2563eb">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="default">
-    <title>Utility Support - Kantor Inventory & Sync</title>
-
-    <!-- Tailwind CSS -->
+    <title>Utility Support</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Font Awesome 6 -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- SheetJS (XLSX) for Import/Export Excel -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script>
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    },
                     colors: {
                         brand: {
                             50: '#eff6ff',
                             100: '#dbeafe',
-                            500: '#2563eb',
-                            600: '#0062cc',
-                            700: '#004ea3',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
                         }
                     }
                 }
             }
         }
     </script>
-
     <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f3f6fa;
-            -webkit-tap-highlight-color: transparent;
-        }
-        /* Hide scrollbar for clean horizontal scroll on mobile */
-        .no-scrollbar::-webkit-scrollbar {
-            display: none;
-        }
-        .no-scrollbar {
-            -ms-overflow-style: none;
-            scrollbar-width: none;
-        }
-        /* Smooth fade animation */
-        .fade-in {
-            animation: fadeIn 0.25s ease-out forwards;
-        }
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        /* Android-like safe bottom padding for mobile nav */
-        .pb-safe {
-            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
-        }
-        @media (min-width: 768px) {
-            .pb-safe {
-                padding-bottom: 2rem;
-            }
-        }
+        body { font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     </style>
 </head>
-<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-    <!-- ==================== TOAST NOTIFICATION ==================== -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+    <!-- Toast Notification -->
+    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
-    <!-- ==================== LOGIN SCREEN ==================== -->
-    <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-blue-700 via-brand-600 to-indigo-800 flex items-center justify-center p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-8 fade-in">
-            <div class="text-center mb-8">
-                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-brand-600 text-white shadow-lg shadow-blue-500/30 mb-4">
-                    <i class="fa-solid fa-toolbox text-2xl"></i>
+    <!-- LOGIN SCREEN -->
+    <div id="login-screen" class="fixed inset-0 z-50 bg-gradient-to-br from-brand-700 via-brand-600 to-slate-900 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl overflow-hidden">
+            <div class="p-6 sm:p-8 bg-slate-50 border-b border-slate-100 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-brand-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-brand-600/30">
+                    <i class="fa-solid fa-screwdriver-wrench text-2xl"></i>
                 </div>
-                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Utility Support</h1>
-                <p class="text-sm text-slate-500 mt-1">Sistem Rekap & Inventaris Utilitas Kantor</p>
+                <h1 class="text-2xl font-bold text-slate-900">Utility Support</h1>
+                <p class="text-sm text-slate-500 mt-1">Sistem Rekap &amp; Inventory Utilitas Kantor</p>
             </div>
-
-            <form id="login-form" class="space-y-4">
+            <form id="login-form" onsubmit="handleLogin(event)" class="p-6 sm:p-8 space-y-4">
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username</label>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Username</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i class="fa-solid fa-user"></i>
-                        </span>
-                        <input type="text" id="login-username" required autocomplete="username"
-                            placeholder="Masukkan username"
-                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm">
+                        <i class="fa-regular fa-user absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="text" id="login-username" required placeholder="Masukkan username"
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none text-sm">
                     </div>
                 </div>
-
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
                     <div class="relative">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i class="fa-solid fa-lock"></i>
-                        </span>
-                        <input type="password" id="login-password" required autocomplete="current-password"
-                            placeholder="Masukkan password"
-                            class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm">
+                        <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                        <input type="password" id="login-password" required minlength="3" placeholder="Minimal 3 karakter"
+                        class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none text-sm">
                         <button type="button" onclick="togglePasswordVisibility('login-password', this)"
-                            class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
-                            <i class="fa-solid fa-eye"></i>
+                            class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                            <i class="fa-regular fa-eye text-sm"></i>
                         </button>
                     </div>
                 </div>
-
-                <div id="login-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2">
-                    <i class="fa-solid fa-circle-exclamation"></i>
-                    <span>Username atau password salah!</span>
-                </div>
-
                 <button type="submit"
-                    class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 mt-2">
-                    <i class="fa-solid fa-right-to-bracket"></i>
-                    <span>Masuk Aplikasi</span>
+                    class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-right-to-bracket"></i> Masuk Aplikasi
                 </button>
+                <p class="text-xs text-center text-slate-400 pt-2">
+                    Default: <span class="font-mono text-slate-600">admin</span> / <span class="font-mono text-slate-600">admin123</span>
+                </p>
             </form>
-
-            <div class="mt-6 pt-5 border-t border-slate-100 text-center">
-                <p class="text-xs text-slate-400">Default login: <span class="font-semibold text-slate-600">admin</span> / <span class="font-semibold text-slate-600">admin123</span></p>
-                <p class="text-[11px] text-slate-400 mt-1"><i class="fa-brands fa-github mr-1"></i>GitHub Database Auto-Sync Ready</p>
-            </div>
         </div>
     </div>
 
-    <!-- ==================== MAIN APP SHELL ==================== -->
-    <div id="app-container" class="hidden flex-1 flex flex-col">
-
-        <!-- TOP APP HEADER -->
-        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
-            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-                <!-- App Brand -->
-                <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
-                        <i class="fa-solid fa-toolbox text-lg"></i>
-                    </div>
-                    <div>
-                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Utility Support</h1>
-                        <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Manajemen & Rekap Utilitas Kantor</p>
-                    </div>
+    <!-- MAIN APP -->
+    <div id="app-shell" class="hidden flex-col min-h-screen">
+        <!-- Top Header -->
+        <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                    <i class="fa-solid fa-screwdriver-wrench"></i>
                 </div>
-
-                <!-- Desktop Navigation Tabs -->
-                <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1">
-                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-                        <i class="fa-solid fa-chart-pie"></i> Ringkasan
-                    </button>
-                    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-                        <i class="fa-solid fa-boxes-stacked"></i> Inventory
-                    </button>
-                    <button onclick="switchTab('history')" data-tab="history" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-                        <i class="fa-solid fa-clock-rotate-left"></i> Riwayat
-                    </button>
-                    <button onclick="switchTab('settings')" data-tab="settings" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
-                        <i class="fa-solid fa-gear"></i> Setting
-                    </button>
-                </nav>
-
-                <!-- Sync Status Pill & User -->
-                <div class="flex items-center gap-2">
-                    <div id="header-user-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                        <i class="fa-solid fa-circle-user text-brand-600"></i>
-                        <span id="header-user-name">Admin</span>
-                        <span id="header-user-role" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">ADMIN</span>
-                    </div>
-                    <button onclick="manualForceSync()" id="sync-status-btn" title="Klik untuk sinkronisasi manual"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-amber-50 text-amber-700 border-amber-200">
-                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-                        <span id="sync-text">Local Mode</span>
-                    </button>
+                <div class="min-w-0">
+                    <h1 class="font-bold text-slate-900 text-base leading-tight truncate">Utility Support</h1>
+                    <p id="active-user-label" class="text-xs text-slate-500 truncate">User: -</p>
                 </div>
+            </div>
+
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="pullFromGitHub(false)" id="sync-badge"
+                    class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"
+                    title="Klik untuk tarik data terbaru dari GitHub">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="sync-text">Local Mode</span>
+                </button>
             </div>
         </header>
 
-        <!-- MAIN CONTENT AREA -->
-        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-safe">
+        <!-- Content Area -->
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 sm:pb-8 space-y-6">
 
-            <!-- ==================== TAB 1: RINGKASAN (DASHBOARD) ==================== -->
-            <section id="tab-dashboard" class="tab-content space-y-5 fade-in">
-                <!-- Greeting / Banner -->
-                <div class="bg-gradient-to-r from-brand-600 to-indigo-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg shadow-blue-600/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <p class="text-blue-100 text-xs font-medium uppercase tracking-wider">Dashboard Ringkasan</p>
-                        <h2 class="text-xl sm:text-2xl font-bold mt-1">Rekap Utilitas Kantor</h2>
-                        <p class="text-blue-100 text-sm mt-1">Pantau status aset, kategori perangkat, dan riwayat perubahan secara real-time.</p>
+            <!-- TAB 1: RINGKASAN -->
+            <section id="tab-ringkasan" class="space-y-6">
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                            <span>Total Aset Aktif</span>
+                            <i class="fa-solid fa-boxes-stacked text-brand-600 text-base"></i>
+                        </div>
+                        <div id="stat-total" class="text-2xl sm:text-3xl font-bold text-slate-900 mt-2">0</div>
                     </div>
-                    <button onclick="switchTab('inventory'); openAssetModal();"
-                        class="inline-flex items-center justify-center gap-2 bg-white text-brand-700 hover:bg-blue-50 font-semibold px-4 py-2.5 rounded-xl shadow-sm transition text-sm shrink-0">
-                        <i class="fa-solid fa-plus"></i> Tambah Data
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                            <span>Kondisi Baik</span>
+                            <i class="fa-solid fa-circle-check text-emerald-600 text-base"></i>
+                        </div>
+                        <div id="stat-baik" class="text-2xl sm:text-3xl font-bold text-emerald-600 mt-2">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                            <span>Rusak / Perbaikan</span>
+                            <i class="fa-solid fa-triangle-exclamation text-amber-500 text-base"></i>
+                        </div>
+                        <div id="stat-rusak" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-2">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium">
+                            <span>History Musnah</span>
+                            <i class="fa-solid fa-box-archive text-purple-600 text-base"></i>
+                        </div>
+                        <div id="stat-musnah" class="text-2xl sm:text-3xl font-bold text-purple-600 mt-2">0</div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <h2 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-chart-bar text-brand-600"></i> Distribusi Kategori Aset
+                        </h2>
+                        <div id="category-bars" class="space-y-3"></div>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <h2 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-brand-600"></i> Aktivitas Terbaru
+                        </h2>
+                        <div id="recent-activity" class="space-y-3 text-sm"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: INVENTORY -->
+            <section id="tab-inventory" class="hidden space-y-4">
+                <!-- Filter Kategori Aset -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 font-bold text-slate-800 text-sm sm:text-base">
+                            <i class="fa-solid fa-filter text-brand-600"></i> Filter Kategori Aset
+                        </div>
+                        <div class="flex items-center gap-2 text-xs font-semibold text-brand-700 bg-brand-50 px-3 py-1.5 rounded-full">
+                            <i class="fa-solid fa-chart-pie"></i>
+                            <span>Total: <strong id="filter-total-count">0</strong> aset</span>
+                        </div>
+                    </div>
+                    <div id="category-filter-pills" class="flex flex-wrap gap-2"></div>
+                </div>
+
+                <!-- Action Buttons Bar -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button onclick="openAssetModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-plus"></i> Tambah Manual
+                    </button>
+                    <label class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition cursor-pointer">
+                        <i class="fa-solid fa-file-import"></i> Import Excel
+                        <input type="file" accept=".xlsx,.xls,.csv" onchange="handleExcelImport(event)" class="hidden">
+                    </label>
+                    <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-file-export"></i> Export Excel
+                    </button>
+                    <button onclick="openMusnahModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-box-archive"></i> History Musnah (<span id="musnah-btn-count">0</span>)
                     </button>
                 </div>
 
-                <!-- Summary Metric Cards -->
-                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Aset</p>
-                            <h3 id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</h3>
-                            <p class="text-[11px] text-slate-400 mt-1">Aktif terdata</p>
+                <!-- Search & Table -->
+                <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+                    <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                        <div class="relative flex-1 max-w-md">
+                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                            <input type="text" id="search-input" oninput="renderInventory()" placeholder="Cari kode, nama aset, lokasi, serial..."
+                                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
                         </div>
-                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center text-lg">
-                            <i class="fa-solid fa-layer-group"></i>
-                        </div>
+                        <div id="inventory-result-count" class="text-xs text-slate-500 font-medium">Menampilkan 0 data</div>
                     </div>
 
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Aktif / Normal</p>
-                            <h3 id="stat-normal" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</h3>
-                            <p class="text-[11px] text-slate-400 mt-1">Siap pakai</p>
-                        </div>
-                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-                            <i class="fa-solid fa-circle-check"></i>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rusak</p>
-                            <h3 id="stat-rusak" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">0</h3>
-                            <p class="text-[11px] text-slate-400 mt-1">Perlu perbaikan</p>
-                        </div>
-                        <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg">
-                            <i class="fa-solid fa-triangle-exclamation"></i>
-                        </div>
-                    </div>
-
-                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
-                        <div>
-                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Dimusnahkan</p>
-                            <h3 id="stat-musnah" class="text-2xl sm:text-3xl font-extrabold text-purple-600 mt-1">0</h3>
-                            <p class="text-[11px] text-slate-400 mt-1">Arsip musnah</p>
-                        </div>
-                        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
-                            <i class="fa-solid fa-box-archive"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Distribution Chart & Recent Activity -->
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
-                    <!-- Category Distribution -->
-                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-chart-simple text-brand-600"></i>
-                                Distribusi Kategori Aset
-                            </h3>
-                            <span id="dashboard-cat-total" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 kategori</span>
-                        </div>
-                        <div id="category-chart-container" class="space-y-3 max-h-96 overflow-y-auto pr-1">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-
-                    <!-- Recent Activity -->
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-                        <div class="flex items-center justify-between mb-4">
-                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-bolt text-amber-500"></i>
-                                Aktivitas Terbaru
-                            </h3>
-                            <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-600 hover:underline">Lihat semua</button>
-                        </div>
-                        <div id="recent-activity-list" class="space-y-3">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- ==================== TAB 2: INVENTORY (DATA UTILITAS) ==================== -->
-            <section id="tab-inventory" class="tab-content hidden space-y-4 fade-in">
-
-                <!-- Filter Kategori Aset Card (Matches Image 1 Style) -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
-                    <div class="flex items-center justify-between mb-3.5">
-                        <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
-                            <i class="fa-solid fa-filter text-brand-600"></i>
-                            Filter Kategori Aset
-                        </h2>
-                        <div class="text-xs sm:text-sm font-medium text-slate-600 flex items-center gap-1.5">
-                            <i class="fa-solid fa-chart-pie text-brand-600"></i>
-                            <span>Total: <strong id="filter-total-count" class="text-slate-900">0</strong> aset</span>
-                        </div>
-                    </div>
-
-                    <!-- Category Pill Badges Container -->
-                    <div class="bg-slate-50/70 border border-slate-100 rounded-2xl p-2.5 sm:p-3">
-                        <div id="category-filter-pills" class="flex flex-wrap gap-2">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Action Buttons Bar (Matches Image 2 Style) + Search Bar -->
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <!-- Colored Action Buttons -->
-                    <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
-                        <button onclick="openAssetModal()"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-600/20 transition">
-                            <i class="fa-solid fa-plus"></i>
-                            <span>Tambah Manual</span>
-                        </button>
-
-                        <button onclick="document.getElementById('excel-import-input').click()"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 transition">
-                            <i class="fa-solid fa-file-import"></i>
-                            <span>Import Excel</span>
-                        </button>
-                        <input type="file" id="excel-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)">
-
-                        <button onclick="exportToExcel()"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-amber-500/20 transition">
-                            <i class="fa-solid fa-file-export"></i>
-                            <span>Export Excel</span>
-                        </button>
-
-                        <button onclick="openMusnahModal()"
-                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-purple-600/20 transition">
-                            <i class="fa-solid fa-box-archive"></i>
-                            <span>History Musnah (<span id="btn-musnah-count">0</span>)</span>
-                        </button>
-                    </div>
-
-                    <!-- Search Bar -->
-                    <div class="relative w-full lg:w-80">
-                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
-                            <i class="fa-solid fa-magnifying-glass"></i>
-                        </span>
-                        <input type="text" id="inventory-search" oninput="renderInventory()"
-                            placeholder="Cari nama, SN, lokasi, PIC..."
-                            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm shadow-sm">
-                        <button onclick="document.getElementById('inventory-search').value=''; renderInventory();"
-                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
-                            <i class="fa-solid fa-xmark text-xs"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Data List / Table -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="overflow-x-auto">
-                        <table class="w-full text-left border-collapse">
+                        <table class="w-full text-left border-collapse text-sm">
                             <thead>
-                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <th class="px-4 py-3.5">Aset / Perangkat</th>
-                                    <th class="px-4 py-3.5">Kategori</th>
-                                    <th class="px-4 py-3.5">Kode / SN</th>
-                                    <th class="px-4 py-3.5">Lokasi & PIC</th>
-                                    <th class="px-4 py-3.5">Status</th>
-                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-3 px-4">Kode</th>
+                                    <th class="py-3 px-4">Nama Aset</th>
+                                    <th class="py-3 px-4">Kategori</th>
+                                    <th class="py-3 px-4">Lokasi</th>
+                                    <th class="py-3 px-4">Status</th>
+                                    <th class="py-3 px-4 text-right">Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
-                                <!-- Rendered dynamically -->
-                            </tbody>
+                            <tbody id="inventory-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
                     </div>
-
-                    <!-- Empty State -->
-                    <div id="inventory-empty-state" class="hidden py-12 px-4 text-center">
-                        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mb-3">
-                            <i class="fa-solid fa-box-open text-2xl"></i>
-                        </div>
-                        <h4 class="font-bold text-slate-700">Tidak ada data ditemukan</h4>
-                        <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau filter kategori di atas.</p>
-                    </div>
                 </div>
             </section>
 
-            <!-- ==================== TAB 3: RIWAYAT (TRACKING UTILITY) ==================== -->
-            <section id="tab-history" class="tab-content hidden space-y-4 fade-in">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
-                                <i class="fa-solid fa-clock-rotate-left text-brand-600"></i>
-                                Riwayat & Tracking Utility
-                            </h2>
-                            <p class="text-xs text-slate-500 mt-0.5">Rekam jejak seluruh perubahan data, status, import, dan sinkronisasi.</p>
-                        </div>
-
-                        <div class="flex items-center gap-2 w-full sm:w-auto">
-                            <div class="relative flex-1 sm:w-64">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
-                                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
-                                </span>
-                                <input type="text" id="history-search" oninput="renderHistory()"
-                                    placeholder="Cari riwayat..."
-                                    class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                            <button onclick="clearHistoryLog()" title="Hapus Log Lama"
-                                class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold shrink-0 transition">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
-                        </div>
+            <!-- TAB 3: RIWAYAT -->
+            <section id="tab-riwayat" class="hidden space-y-4">
+                <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-clock-rotate-left text-brand-600"></i> Log Riwayat &amp; Tracking Utilitas
+                        </h2>
+                        <input type="text" id="history-search" oninput="renderHistory()" placeholder="Filter riwayat..."
+                            class="px-3.5 py-2 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm w-full sm:w-64">
                     </div>
-
-                    <div id="history-timeline" class="space-y-3">
-                        <!-- Rendered dynamically -->
-                    </div>
+                    <div id="history-list" class="divide-y divide-slate-100"></div>
                 </div>
             </section>
 
-            <!-- ==================== TAB 4: SETTING ==================== -->
-            <section id="tab-settings" class="tab-content hidden space-y-5 fade-in max-w-3xl mx-auto">
-
-                <!-- GitHub Database Config Card -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                    <div class="flex items-center gap-3 mb-5 pb-4 border-b border-slate-100">
-                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl">
-                            <i class="fa-brands fa-github"></i>
-                        </div>
-                        <div>
-                            <h2 class="text-base font-bold text-slate-900">Koneksi Database GitHub</h2>
-                            <p class="text-xs text-slate-500">Auto-sync otomatis ke file JSON di repository GitHub Anda.</p>
-                        </div>
-                    </div>
-
-                    <form id="github-settings-form" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub Username / Git ID</label>
-                                <input type="text" id="set-gh-user" placeholder="contoh: bagusgalram-hash"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+            <!-- TAB 4: SETTING -->
+            <section id="tab-setting" class="hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- GitHub Sync Config -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-brands fa-github text-slate-800 text-lg"></i> Koneksi Database GitHub
+                        </h2>
+                        <form onsubmit="handleSaveGitHubConfig(event)" class="space-y-3">
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub Username / Git ID</label>
+                                    <input type="text" id="gh-owner" required placeholder="bagusgalram-hash"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Repository</label>
+                                    <input type="text" id="gh-repo" required placeholder="utility-support-db"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                                </div>
                             </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Repository</label>
-                                <input type="text" id="set-gh-repo" placeholder="contoh: utility-support-db"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                        </div>
-
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
-                                <input type="text" id="set-gh-branch" placeholder="main"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Path File JSON</label>
-                                <input type="text" id="set-gh-path" placeholder="utility_data.json"
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                        </div>
-
-                        <div>
-                            <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
-                            <div class="relative">
-                                <input type="password" id="set-gh-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
-                                    class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm font-mono">
-                                <button type="button" onclick="togglePasswordVisibility('set-gh-token', this)"
-                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
-                                    <i class="fa-solid fa-eye"></i>
-                                </button>
-                            </div>
-                            <p class="text-[11px] text-slate-400 mt-1">Token tersimpan lokal di browser/HP Anda. Pastikan memiliki izin <strong>repo</strong> (Contents Read & Write).</p>
-                        </div>
-
-                        <div class="flex flex-wrap gap-2.5 pt-2">
-                            <button type="submit"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
-                                <i class="fa-solid fa-floppy-disk"></i> Simpan & Tes Koneksi
-                            </button>
-                            <button type="button" onclick="pullFromGitHub(true)"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm shadow-sm transition">
-                                <i class="fa-solid fa-cloud-arrow-down"></i> Pull / Force Sync dari GitHub
-                            </button>
-                        </div>
-                    </form>
-                </div>
-
-                <!-- Admin-Only: Manajemen User Card -->
-                <div id="admin-user-management-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
-                                <i class="fa-solid fa-users-gear"></i>
-                            </div>
-                            <div>
-                                <h2 class="text-base font-bold text-slate-900">Manajemen User (Admin)</h2>
-                                <p class="text-xs text-slate-500">Daftarkan, ubah password, atau hapus akun pengguna lain.</p>
-                            </div>
-                        </div>
-                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                            Admin Only
-                        </span>
-                    </div>
-
-                    <!-- Form Pendaftaran User Baru -->
-                    <form id="register-user-form" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-5 space-y-3">
-                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
-                            <i class="fa-solid fa-user-plus text-emerald-600"></i> Daftarkan User Baru
-                        </h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Username *</label>
-                                <input type="text" id="reg-username" required placeholder="contoh: budi"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
-                                <input type="text" id="reg-fullname" required placeholder="contoh: Budi Santoso"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                            </div>
-                            <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Password *</label>
-                                <div class="relative">
-                                    <input type="password" id="reg-password" required placeholder="Minimal 4 karakter"
-                                        class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                                    <button type="button" onclick="togglePasswordVisibility('reg-password', this)"
-                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
-                                        <i class="fa-solid fa-eye text-xs"></i>
-                                    </button>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
+                                    <input type="text" id="gh-branch" value="main"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Path File JSON</label>
+                                    <input type="text" id="gh-path" value="utility_data.json"
+                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                                 </div>
                             </div>
                             <div>
-                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role / Hak Akses</label>
-                                <select id="reg-role"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                                    <option value="user">User (Staff Biasa)</option>
-                                    <option value="admin">Admin (Penuh)</option>
-                                </select>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
+                                <input type="password" id="gh-token" placeholder="ghp_xxxxxxxxxxxx"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                             </div>
-                        </div>
-                        <div class="pt-1 flex justify-end">
-                            <button type="submit"
-                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
-                                <i class="fa-solid fa-user-plus"></i> Tambah User
+                            <div class="flex flex-wrap gap-2 pt-1">
+                                <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
+                                    Simpan &amp; Tes Koneksi
+                                </button>
+                                <button type="button" onclick="pullFromGitHub(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">
+                                    Tarik Data (Pull)
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Akun Saya -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-user-shield text-brand-600"></i> Akun &amp; Keamanan Saya
+                            </h2>
+                            <button onclick="logout()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-semibold">
+                                <i class="fa-solid fa-right-from-bracket mr-1"></i> Keluar
                             </button>
                         </div>
-                    </form>
-
-                    <!-- Daftar User Terdaftar -->
-                    <div>
-                        <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">
-                            Daftar User Terdaftar (<span id="registered-users-count">0</span>)
-                        </h3>
-                        <div id="registered-users-list" class="space-y-2.5">
-                            <!-- Rendered dynamically -->
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Account Login Config Card (Personal Password Change) -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
-                    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
-                        <div class="flex items-center gap-3">
-                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
-                                <i class="fa-solid fa-shield-halved"></i>
-                            </div>
-                            <div>
-                                <h2 class="text-base font-bold text-slate-900">Akun & Keamanan Saya</h2>
-                                <p class="text-xs text-slate-500">Ubah password akun yang sedang Anda gunakan.</p>
-                            </div>
-                        </div>
-                        <div id="setting-current-user-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
-                            -
-                        </div>
-                    </div>
-
-                    <form id="auth-settings-form" class="space-y-4">
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <form onsubmit="handleSaveAuthConfig(event)" class="space-y-3">
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Username Saya</label>
-                                <input type="text" id="set-auth-user" readonly
-                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 outline-none text-sm cursor-not-allowed">
+                                <input type="text" id="set-auth-user" required
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
                                 <div class="relative">
-                                    <input type="password" id="set-auth-pass" required placeholder="Masukkan password baru"
-                                        class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                                    <input type="password" id="set-auth-pass" required minlength="3" placeholder="Minimal 3 karakter"
+                        class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                                     <button type="button" onclick="togglePasswordVisibility('set-auth-pass', this)"
-                                        class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
-                                        <i class="fa-solid fa-eye"></i>
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                        <i class="fa-regular fa-eye text-xs"></i>
                                     </button>
                                 </div>
                             </div>
-                        </div>
-
-                        <div class="flex items-center justify-between pt-2">
-                            <button type="submit"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
-                                <i class="fa-solid fa-key"></i> Update Password
+                            <button type="submit" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold">
+                                Simpan Kredensial
                             </button>
-
-                            <button type="button" onclick="logoutApp()"
-                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-sm transition">
-                                <i class="fa-solid fa-right-from-bracket"></i> Logout
-                            </button>
-                        </div>
-                    </form>
+                        </form>
+                    </div>
                 </div>
 
+                <!-- Manajemen User (Khusus Admin) -->
+                <div id="admin-users-panel" class="hidden bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-5">
+                    <div>
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-users-gear text-brand-600"></i> Manajemen User (Khusus Admin)
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Daftarkan user baru, reset password, atau hapus akun. Otomatis tersinkron ke GitHub.</p>
+                    </div>
+
+                    <form onsubmit="handleRegisterUser(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200/70">
+                        <input type="text" id="reg-name" placeholder="Nama Lengkap"
+                            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
+                        <input type="text" id="reg-username" required placeholder="Username baru"
+                            class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
+                        <div class="relative">
+                            <input type="password" id="reg-password" required minlength="3" placeholder="Minimal 3 karakter"
+                                class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
+                            <button type="button" onclick="togglePasswordVisibility('reg-password', this)"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+                                <i class="fa-regular fa-eye text-xs"></i>
+                            </button>
+                        </div>
+                        <select id="reg-role" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
+                            <option value="user">User (Staff)</option>
+                            <option value="admin">Admin</option>
+                        </select>
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center justify-center gap-1.5">
+                            <i class="fa-solid fa-user-plus"></i> Daftar User
+                        </button>
+                    </form>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-sm">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
+                                    <th class="py-2.5 px-4">Username</th>
+                                    <th class="py-2.5 px-4">Nama</th>
+                                    <th class="py-2.5 px-4">Role</th>
+                                    <th class="py-2.5 px-4 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-tbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
             </section>
         </main>
 
-        <!-- MOBILE BOTTOM NAVIGATION BAR (Android Style) -->
-        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] px-2 pb-1">
-            <div class="grid grid-cols-4 h-16">
-                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
-                    <i class="fa-solid fa-chart-pie text-lg"></i>
-                    <span class="text-[11px] font-semibold">Ringkasan</span>
-                </button>
-                <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
-                    <i class="fa-solid fa-boxes-stacked text-lg"></i>
-                    <span class="text-[11px] font-semibold">Inventory</span>
-                </button>
-                <button onclick="switchTab('history')" data-tab="history" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
-                    <i class="fa-solid fa-clock-rotate-left text-lg"></i>
-                    <span class="text-[11px] font-semibold">Riwayat</span>
-                </button>
-                <button onclick="switchTab('settings')" data-tab="settings" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
-                    <i class="fa-solid fa-gear text-lg"></i>
-                    <span class="text-[11px] font-semibold">Setting</span>
-                </button>
-            </div>
+        <!-- Mobile Bottom Nav -->
+        <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 text-xs">
+            <button data-tab="ringkasan" onclick="switchTab('ringkasan')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-brand-600 font-semibold">
+                <i class="fa-solid fa-chart-pie"></i><span>Ringkasan</span>
+            </button>
+            <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
+                <i class="fa-solid fa-boxes-stacked"></i><span>Inventory</span>
+            </button>
+            <button data-tab="riwayat" onclick="switchTab('riwayat')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
+                <i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span>
+            </button>
+            <button data-tab="setting" onclick="switchTab('setting')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
+                <i class="fa-solid fa-gear"></i><span>Setting</span>
+            </button>
         </nav>
+
+        <!-- Desktop Top Sub-Tabs -->
+        <div class="hidden sm:block fixed bottom-5 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-slate-200 shadow-xl rounded-full px-2 py-1.5 flex items-center gap-1">
+            <button data-tab="ringkasan" onclick="switchTab('ringkasan')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-brand-600 text-white">
+                <i class="fa-solid fa-chart-pie mr-1.5"></i>Ringkasan
+            </button>
+            <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-boxes-stacked mr-1.5"></i>Inventory
+            </button>
+            <button data-tab="riwayat" onclick="switchTab('riwayat')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Riwayat
+            </button>
+            <button data-tab="setting" onclick="switchTab('setting')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-gear mr-1.5"></i>Setting
+            </button>
+        </div>
     </div>
 
-    <!-- ==================== MODAL: TAMBAH / EDIT ASET ==================== -->
-    <div id="asset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 id="asset-modal-title" class="text-lg font-bold text-slate-900">Tambah Utilitas Baru</h3>
-                <button onclick="closeAssetModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+    <!-- MODAL TAMBAH/EDIT ASET -->
+    <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="asset-modal-title" class="font-bold text-slate-900">Tambah Aset Utility</h3>
+                <button onclick="closeAssetModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-
-            <form id="asset-form" class="p-6 space-y-4 overflow-y-auto">
+            <form onsubmit="handleSaveAsset(event)" class="p-5 space-y-3">
                 <input type="hidden" id="asset-id">
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang / Perangkat *</label>
-                    <input type="text" id="asset-name" required placeholder="Contoh: PC Dell Optiplex 7090"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
-                </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori *</label>
-                        <select id="asset-category" required
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                            <!-- Filled dynamically -->
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Aset</label>
+                        <input type="text" id="asset-code" required placeholder="UTL-001" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+                        <select id="asset-category" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600"></select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Aset</label>
+                    <input type="text" id="asset-name" required placeholder="Contoh: CPU Dell OptiPlex" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Area</label>
+                        <input type="text" id="asset-location" required placeholder="Gudang A / Ruang IT" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                        <select id="asset-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                            <option value="BAIK">BAIK</option>
+                            <option value="RUSAK">RUSAK</option>
                         </select>
                     </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode / Serial Number *</label>
-                        <input type="text" id="asset-sn" required placeholder="SN-XXXX-001"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm font-mono">
-                    </div>
                 </div>
-
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Divisi</label>
-                        <input type="text" id="asset-location" placeholder="Contoh: Gudang Utama Lt.1"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
-                    </div>
-                    <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">User / PIC</label>
-                        <input type="text" id="asset-pic" placeholder="Contoh: Budi Santoso"
-                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
-                    </div>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kondisi</label>
-                    <select id="asset-status"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
-                        <option value="Aktif">Aktif / Normal</option>
-                        <option value="Rusak">Rusak</option>
-                    </select>
-                </div>
-
-                <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tambahan</label>
-                    <textarea id="asset-notes" rows="2" placeholder="Keterangan spesifikasi, kondisi fisik, dll..."
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm"></textarea>
-                </div>
-
-                <div class="pt-2 flex justify-end gap-2">
-                    <button type="button" onclick="closeAssetModal()"
-                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
-                        Batal
-                    </button>
-                    <button type="submit"
-                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
-                        Simpan Data
-                    </button>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeAssetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== MODAL: HISTORY MUSNAH ==================== -->
-    <div id="musnah-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
-            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center">
-                        <i class="fa-solid fa-box-archive"></i>
-                    </div>
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">History Aset Musnah</h3>
-                        <p class="text-xs text-purple-700">Daftar perangkat yang telah dimusnahkan / diarsipkan</p>
-                    </div>
-                </div>
-                <button onclick="closeMusnahModal()" class="w-8 h-8 rounded-full bg-white hover:bg-purple-100 text-slate-500 flex items-center justify-center transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+    <!-- MODAL HISTORY MUSNAH -->
+    <div id="musnah-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-box-archive text-purple-600"></i> History Musnah</h3>
+                <button onclick="closeMusnahModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-
-            <div id="musnah-list-container" class="p-4 sm:p-6 overflow-y-auto space-y-3 flex-1">
-                <!-- Rendered dynamically -->
-            </div>
+            <div id="musnah-list" class="p-5 overflow-y-auto divide-y divide-slate-100 text-sm"></div>
         </div>
     </div>
 
-    <!-- ==================== CUSTOM CONFIRM MODAL (No window.confirm) ==================== -->
-    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in text-center">
-            <div id="confirm-icon" class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3">
-                <i class="fa-solid fa-circle-question"></i>
+    <!-- MODAL EDIT PASSWORD USER -->
+    <div id="edit-user-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900">Reset Password User</h3>
+                <button onclick="closeEditUserModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
-            <p id="confirm-message" class="text-sm text-slate-500 mt-1 mb-5">Apakah Anda yakin ingin melanjutkan?</p>
-            <div class="flex gap-2 justify-center">
-                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Batal</button>
-                <button id="confirm-ok-btn" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">Ya, Lanjutkan</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ==================== MODAL: EDIT PASSWORD USER (ADMIN) ==================== -->
-    <div id="edit-user-pass-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
-        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in">
-            <div class="flex items-center justify-between mb-4">
-                <h3 class="text-base font-bold text-slate-900">Reset Password User</h3>
-                <button onclick="closeEditUserPassModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <form id="edit-user-pass-form" class="space-y-4">
-                <input type="hidden" id="edit-target-username">
-                <p class="text-xs text-slate-500">Ubah password untuk akun: <strong id="edit-target-label" class="text-slate-800"></strong></p>
-                <div class="relative">
-                    <input type="password" id="edit-target-newpass" required placeholder="Password baru"
-                        class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
-                    <button type="button" onclick="togglePasswordVisibility('edit-target-newpass', this)"
-                        class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
-                        <i class="fa-solid fa-eye"></i>
-                    </button>
+            <form onsubmit="handleSaveEditedUserPass(event)" class="p-5 space-y-3">
+                <input type="hidden" id="edit-user-target">
+                <p class="text-xs text-slate-500">User: <strong id="edit-user-label" class="text-slate-800"></strong></p>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+                    <input type="password" id="edit-user-pass" required minlength="3" placeholder="Minimal 3 karakter"
+                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                 </div>
-                <div class="flex gap-2 justify-end pt-1">
-                    <button type="button" onclick="closeEditUserPassModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Batal</button>
-                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs">Simpan Password</button>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEditUserModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan Password</button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- ==================== APPLICATION LOGIC ==================== -->
     <script>
-        // --- CATEGORIES DEFINITION (Matches Image 1) ---
         const CATEGORIES = [
-            { id: 'SEMUA', label: 'SEMUA', icon: 'fa-layer-group' },
             { id: 'CPU', label: 'CPU', icon: 'fa-microchip' },
             { id: 'HANDHELD', label: 'HANDHELD', icon: 'fa-mobile-screen' },
             { id: 'LCD MONITOR', label: 'LCD MONITOR', icon: 'fa-desktop' },
             { id: 'PRINTER BARCODE', label: 'PRINTER BARCODE', icon: 'fa-barcode' },
             { id: 'PRINTER DOC', label: 'PRINTER DOC', icon: 'fa-print' },
             { id: 'PRINTER THERMAL', label: 'PRINTER THERMAL', icon: 'fa-receipt' },
-            { id: 'MONITOR FORKLIFT', label: 'MONITOR FORKLIFT', icon: 'fa-truck-ramp-box' },
+            { id: 'MONITOR FORKLIFT', label: 'MONITOR FORKLIFT', icon: 'fa-truck' },
             { id: 'UPS', label: 'UPS', icon: 'fa-bolt' },
             { id: 'LQLX', label: 'LQLX', icon: 'fa-print' },
             { id: 'AP ROUTER', label: 'AP ROUTER', icon: 'fa-wifi' },
@@ -797,1232 +492,731 @@
             { id: 'RUSAK', label: 'RUSAK', icon: 'fa-triangle-exclamation' }
         ];
 
-        // --- STORAGE KEYS ---
-        const STORAGE_KEYS = {
-            DATA: 'utility_support_data_v1',
-            AUTH: 'utility_support_auth_v1',
-            USERS: 'utility_support_users_v1',
-            SESSION: 'utility_support_session_active',
-            SESSION_USER: 'utility_support_session_user',
-            GH_CONFIG: 'utility_support_gh_config_v1'
-        };
+        const STORAGE_DATA_KEY = 'utility_support_data_v1';
+        const STORAGE_GH_KEY = 'utility_support_gh_v1';
+        const SESSION_KEY = 'utility_support_session_v1';
 
         const DEFAULT_USERS = [
-            { username: 'admin', fullName: 'Administrator', pass: 'admin123', role: 'admin', createdAt: new Date().toISOString() }
+            { username: 'admin', password: '123', role: 'admin', name: 'Administrator', createdAt: new Date().toISOString() }
         ];
 
-        // --- DEFAULT DUMMY DATA ---
-        const DEFAULT_DATA = {
-            assets: [
-                { id: 'ast-1', name: 'PC Dell OptiPlex 7090', category: 'CPU', sn: 'DL-OPT-202401', location: 'Ruang Admin Lt.1', pic: 'Andi Wijaya', status: 'Aktif', notes: 'RAM 16GB SSD 512GB', updatedAt: new Date().toISOString() },
-                { id: 'ast-2', name: 'Zebra TC21 Handheld', category: 'HANDHELD', sn: 'ZBR-TC21-009', location: 'Gudang Inbound', pic: 'Rudi Hartono', status: 'Aktif', notes: 'Kondisi baterai 90%', updatedAt: new Date().toISOString() },
-                { id: 'ast-3', name: 'Monitor Samsung 24" IPS', category: 'LCD MONITOR', sn: 'SM-MON-8821', location: 'Ruang Keuangan', pic: 'Siti Rahma', status: 'Aktif', notes: 'Tampilan jernih', updatedAt: new Date().toISOString() },
-                { id: 'ast-4', name: 'Printer Zebra ZT230', category: 'PRINTER BARCODE', sn: 'ZBR-ZT230-44', location: 'Area Packing 2', pic: 'Budi Santoso', status: 'Aktif', notes: 'Baru ganti printhead', updatedAt: new Date().toISOString() },
-                { id: 'ast-5', name: 'Epson L3210 EcoTank', category: 'PRINTER DOC', sn: 'EPS-L3210-12', location: 'Ruang HRD', pic: 'Dewi Lestari', status: 'Aktif', notes: 'Tinta penuh', updatedAt: new Date().toISOString() },
-                { id: 'ast-6', name: 'Epson TM-T82X Thermal', category: 'PRINTER THERMAL', sn: 'EPS-TM82-05', location: 'Kasir / Dispatch', pic: 'Agus Setiawan', status: 'Rusak', notes: 'Auto-cutter macet', updatedAt: new Date().toISOString() },
-                { id: 'ast-7', name: 'Forklift Terminal VMT', category: 'MONITOR FORKLIFT', sn: 'VMT-FL-003', location: 'Forklift #03', pic: 'Hendra', status: 'Aktif', notes: 'Touchscreen responsif', updatedAt: new Date().toISOString() },
-                { id: 'ast-8', name: 'UPS APC Back-UPS 1200VA', category: 'UPS', sn: 'APC-1200-018', location: 'Ruang Server', pic: 'IT Support', status: 'Aktif', notes: 'Backup daya stabil', updatedAt: new Date().toISOString() },
-                { id: 'ast-9', name: 'Epson LX-310 Dot Matrix', category: 'LQLX', sn: 'EPS-LX310-07', location: 'Loket Surat Jalan', pic: 'Rina', status: 'Aktif', notes: 'Ribbon baru', updatedAt: new Date().toISOString() },
-                { id: 'ast-10', name: 'TP-Link Deco X60 AP', category: 'AP ROUTER', sn: 'TPL-X60-022', location: 'Gudang Blok B', pic: 'IT Support', status: 'Aktif', notes: 'Sinyal optimal', updatedAt: new Date().toISOString() },
-                { id: 'ast-11', name: 'Honeywell Voyager 1472g', category: 'GUN SCANNER', sn: 'HNY-1472-011', location: 'Area Scanning Outbound', pic: 'Tono', status: 'Rusak', notes: 'Sensor tidak terbaca', updatedAt: new Date().toISOString() },
-                { id: 'ast-12', name: 'Scanner Canon DR-C225', category: 'SCANNER', sn: 'CN-DRC-004', location: 'Ruang Arsip', pic: 'Lina', status: 'Aktif', notes: 'Normal', updatedAt: new Date().toISOString() },
-                { id: 'ast-13', name: 'HT Baofeng UV-5R', category: 'HT', sn: 'BF-UV5R-019', location: 'Pos Security', pic: 'Danang', status: 'Aktif', notes: 'Lengkap dengan charger', updatedAt: new Date().toISOString() },
-                { id: 'ast-14', name: 'Cisco Catalyst 24-Port', category: 'SWITCH', sn: 'CSC-2960-002', location: 'Rack Server Utama', pic: 'IT Support', status: 'Aktif', notes: 'Port 1-24 aktif', updatedAt: new Date().toISOString() }
-            ],
-            musnah: [
-                { id: 'msn-1', name: 'PC Rakitan Dual Core', category: 'CPU', sn: 'OLD-PC-201601', location: 'Gudang Belakang', pic: 'IT Support', status: 'Dimusnahkan', notes: 'Motherboard mati total', disposedAt: '2026-11-10T08:30:00.000Z' },
-                { id: 'msn-2', name: 'UPS ICA 600VA', category: 'UPS', sn: 'ICA-600-004', location: 'Admin Lama', pic: 'IT Support', status: 'Dimusnahkan', notes: 'Aki bocor', disposedAt: '2026-12-01T14:15:00.000Z' }
-            ],
-            history: [
-                { id: 'log-1', timestamp: new Date().toISOString(), action: 'SYSTEM', detail: 'Inisialisasi database lokal Utility Support dengan data contoh.' }
-            ],
-            users: JSON.parse(JSON.stringify(DEFAULT_USERS))
-        };
+        let currentUser = null;
+        let activeCategory = 'SEMUA';
+        let activeTab = 'ringkasan';
 
-        // --- GLOBAL STATE ---
-        let appData = { assets: [], musnah: [], history: [], users: [] };
-        let currentCategory = 'SEMUA';
-        let currentTab = 'dashboard';
-        let currentUser = null; // { username, fullName, role }
-        let ghSha = null; // Stores GitHub file SHA for updates
+        let syncConfig = loadSyncConfig();
+        let appData = loadLocalData();
 
-        // --- INITIALIZATION ---
-        document.addEventListener('DOMContentLoaded', () => {
-            populateCategorySelect();
-            loadLocalData();
-            loadGitHubConfig();
-            checkSession();
-            setupEventListeners();
-        });
-
-        function setupEventListeners() {
-            document.getElementById('login-form').addEventListener('submit', handleLogin);
-            document.getElementById('asset-form').addEventListener('submit', handleSaveAsset);
-            document.getElementById('github-settings-form').addEventListener('submit', handleSaveGitHubConfig);
-            document.getElementById('auth-settings-form').addEventListener('submit', handleSaveAuthConfig);
-            document.getElementById('register-user-form').addEventListener('submit', handleRegisterUser);
-            document.getElementById('edit-user-pass-form').addEventListener('submit', handleSaveEditedUserPass);
-        }
-
-        function populateCategorySelect() {
-            const select = document.getElementById('asset-category');
-            select.innerHTML = CATEGORIES
-                .filter(c => c.id !== 'SEMUA' && c.id !== 'RUSAK')
-                .map(c => `<option value="${c.id}">${c.label}</option>`)
-                .join('');
-        }
-
-        // --- AUTHENTICATION & SESSION ---
-        function getAuthConfig() {
-            const saved = localStorage.getItem(STORAGE_KEYS.AUTH);
-            if (saved) return JSON.parse(saved);
-            return { user: 'admin', pass: 'admin123' };
-        }
-
-        function loadAuthConfig() {
-            const auth = getAuthConfig();
-            document.getElementById('set-auth-user').value = auth.user;
-            document.getElementById('set-auth-pass').value = auth.pass;
-        }
-
-        function checkSession() {
-            const isLoggedIn = sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
-            if (isLoggedIn) {
-                document.getElementById('login-screen').classList.add('hidden');
-                document.getElementById('app-container').classList.remove('hidden');
-                switchTab('dashboard');
-                renderAll();
-                // Try silent pull if GitHub configured
-                const gh = getGitHubConfig();
-                if (gh.token && gh.repo && gh.user) {
-                    pullFromGitHub(false);
-                } else {
-                    setSyncStatus('local', 'Local Mode');
-                }
-            } else {
-                document.getElementById('login-screen').classList.remove('hidden');
-                document.getElementById('app-container').classList.add('hidden');
-            }
-        }
-
-        function handleLogin(e) {
-            e.preventDefault();
-            const u = document.getElementById('login-username').value.trim();
-            const p = document.getElementById('login-password').value;
-            const auth = getAuthConfig();
-
-            if (u === auth.user && p === auth.pass) {
-                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
-                document.getElementById('login-error').classList.add('hidden');
-                addHistory('LOGIN', `Pengguna "${u}" berhasil masuk ke aplikasi.`);
-                saveLocalData();
-                checkSession();
-                showToast('Selamat datang kembali, ' + u + '!', 'success');
-            } else {
-                document.getElementById('login-error').classList.remove('hidden');
-            }
-        }
-
-        function logoutApp() {
-            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-            document.getElementById('login-password').value = '';
-            checkSession();
-            showToast('Anda telah keluar dari aplikasi.', 'info');
-        }
-
-        function handleSaveAuthConfig(e) {
-            e.preventDefault();
-            const user = document.getElementById('set-auth-user').value.trim();
-            const pass = document.getElementById('set-auth-pass').value;
-            if (!user || !pass) return;
-            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ user, pass }));
-            addHistory('SETTING', `Kredensial login aplikasi diperbarui.`);
-            saveAndSync();
-            showToast('Username & Password berhasil diperbarui!', 'success');
-        }
-
-        // --- GITHUB CONFIG & AUTO-SYNC ---
-        function getGitHubConfig() {
-            const saved = localStorage.getItem(STORAGE_KEYS.GH_CONFIG);
-            if (saved) return JSON.parse(saved);
-            return {
-                user: 'bagusgalram-hash',
-                repo: '',
-                branch: 'main',
-                path: 'utility_data.json',
-                token: ''
-            };
-        }
-
-        function loadGitHubConfig() {
-            const gh = getGitHubConfig();
-            document.getElementById('set-gh-user').value = gh.user || 'bagusgalram-hash';
-            document.getElementById('set-gh-repo').value = gh.repo || '';
-            document.getElementById('set-gh-branch').value = gh.branch || 'main';
-            document.getElementById('set-gh-path').value = gh.path || 'utility_data.json';
-            document.getElementById('set-gh-token').value = gh.token || '';
-        }
-
-        async function handleSaveGitHubConfig(e) {
-            e.preventDefault();
-            const cfg = {
-                user: document.getElementById('set-gh-user').value.trim(),
-                repo: document.getElementById('set-gh-repo').value.trim(),
-                branch: document.getElementById('set-gh-branch').value.trim() || 'main',
-                path: document.getElementById('set-gh-path').value.trim() || 'utility_data.json',
-                token: document.getElementById('set-gh-token').value.trim()
-            };
-            localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(cfg));
-            if (!cfg.user || !cfg.repo || !cfg.token) {
-                setSyncStatus('local', 'Local Mode');
-                showToast('Pengaturan disimpan. Isi Repo & Token untuk sync online.', 'info');
-                return;
-            }
-            await pullFromGitHub(true);
-        }
-
-        function setSyncStatus(state, label) {
-            const btn = document.getElementById('sync-status-btn');
-            const dot = document.getElementById('sync-dot');
-            const text = document.getElementById('sync-text');
-
-            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ';
-            dot.className = 'w-2 h-2 rounded-full ';
-
-            if (state === 'synced') {
-                btn.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
-                dot.className += 'bg-emerald-500';
-            } else if (state === 'syncing') {
-                btn.className += 'bg-blue-50 text-blue-700 border-blue-200';
-                dot.className += 'bg-blue-500 animate-ping';
-            } else if (state === 'error') {
-                btn.className += 'bg-red-50 text-red-700 border-red-200';
-                dot.className += 'bg-red-500';
-            } else {
-                btn.className += 'bg-amber-50 text-amber-700 border-amber-200';
-                dot.className += 'bg-amber-500';
-            }
-            text.textContent = label;
-        }
-
-        function utf8ToBase64(str) {
-            return btoa(unescape(encodeURIComponent(str)));
-        }
-
-        function base64ToUtf8(str) {
-            return decodeURIComponent(escape(atob(str)));
-        }
-
-        async function pullFromGitHub(showNotify = true) {
-            const gh = getGitHubConfig();
-            if (!gh.user || !gh.repo || !gh.token) {
-                setSyncStatus('local', 'Local Mode');
-                if (showNotify) showToast('Lengkapi Username, Repo, dan Token di Tab Setting.', 'error');
-                return;
-            }
-
-            setSyncStatus('syncing', 'Syncing...');
-            const url = `https://api.github.com/repos/${gh.user}/${gh.repo}/contents/${gh.path}?ref=${gh.branch}`;
-
+        function loadSyncConfig() {
             try {
-                const res = await fetch(url, {
-                    headers: {
-                        'Authorization': `token ${gh.token}`,
-                        'Accept': 'application/vnd.github.v3+json'
-                    }
-                });
-
-                if (res.status === 404) {
-                    // File doesn't exist yet in repo, push local data to create it
-                    ghSha = null;
-                    await pushToGitHub(false);
-                    if (showNotify) showToast('File belum ada di GitHub. Berhasil membuat file baru!', 'success');
-                    return;
-                }
-
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                const json = await res.json();
-                ghSha = json.sha;
-                const decoded = base64ToUtf8(json.content.replace(/\n/g, ''));
-                const parsed = JSON.parse(decoded);
-
-                if (parsed && Array.isArray(parsed.assets)) {
-                    appData = {
-                        assets: parsed.assets || [],
-                        musnah: parsed.musnah || [],
-                        history: parsed.history || []
-                    };
-                    saveLocalData();
-                    renderAll();
-                }
-
-                setSyncStatus('synced', 'Synced');
-                if (showNotify) showToast('Berhasil terhubung & sync dari GitHub!', 'success');
-            } catch (err) {
-                console.error('GitHub Pull Error:', err);
-                setSyncStatus('error', 'Sync Error');
-                if (showNotify) showToast('Gagal terhubung ke GitHub: ' + err.message, 'error');
-            }
-        }
-
-        async function pushToGitHub(logSync = false) {
-            const gh = getGitHubConfig();
-            if (!gh.user || !gh.repo || !gh.token) {
-                setSyncStatus('local', 'Local Mode');
-                return;
-            }
-
-            setSyncStatus('syncing', 'Syncing...');
-            const url = `https://api.github.com/repos/${gh.user}/${gh.repo}/contents/${gh.path}`;
-
-            try {
-                // Ensure we have the latest SHA if missing
-                if (!ghSha) {
-                    const checkRes = await fetch(`${url}?ref=${gh.branch}`, {
-                        headers: { 'Authorization': `token ${gh.token}` }
-                    });
-                    if (checkRes.ok) {
-                        const checkJson = await checkRes.json();
-                        ghSha = checkJson.sha;
-                    }
-                }
-
-                const payload = {
-                    message: `Auto-sync Utility Support (${new Date().toLocaleString('id-ID')})`,
-                    content: utf8ToBase64(JSON.stringify(appData, null, 2)),
-                    branch: gh.branch
+                const raw = JSON.parse(localStorage.getItem(STORAGE_GH_KEY) || '{}');
+                return {
+                    owner: raw.owner || 'bagusgalram-hash',
+                    repo: raw.repo || '',
+                    branch: raw.branch || 'main',
+                    path: raw.path || 'utility_data.json',
+                    token: raw.token || '',
+                    sha: raw.sha || ''
                 };
-                if (ghSha) payload.sha = ghSha;
-
-                const res = await fetch(url, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `token ${gh.token}`,
-                        'Accept': 'application/vnd.github.v3+json',
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify(payload)
-                });
-
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-
-                const result = await res.json();
-                ghSha = result.content.sha;
-                setSyncStatus('synced', 'Synced');
-                if (logSync) {
-                    addHistory('SYNC', 'Auto-sync data berhasil dikirim ke GitHub.');
-                    saveLocalData();
-                    renderHistory();
-                }
-            } catch (err) {
-                console.error('GitHub Push Error:', err);
-                setSyncStatus('error', 'Offline/Error');
+            } catch {
+                return { owner: 'bagusgalram-hash', repo: '', branch: 'main', path: 'utility_data.json', token: '', sha: '' };
             }
         }
 
-        function manualForceSync() {
-            const gh = getGitHubConfig();
-            if (!gh.token || !gh.repo) {
-                switchTab('settings');
-                showToast('Silakan atur koneksi GitHub terlebih dahulu.', 'info');
-                return;
-            }
-            pullFromGitHub(true);
+        function saveSyncConfig() {
+            localStorage.setItem(STORAGE_GH_KEY, JSON.stringify(syncConfig));
         }
 
-        // --- LOCAL STORAGE HELPERS ---
+        function normalizeUsersList(rawUsers) {
+            const list = Array.isArray(rawUsers) && rawUsers.length > 0 ? rawUsers : [...DEFAULT_USERS];
+            const hasAdmin = list.some(u => (u.username || '').toLowerCase() === 'admin');
+            if (!hasAdmin) list.unshift({ ...DEFAULT_USERS[0] });
+            return list.map(u => ({
+                username: String(u.username || '').trim().toLowerCase(),
+                password: String(u.password || ''),
+                role: u.role === 'admin' ? 'admin' : 'user',
+                name: String(u.name || u.username || 'User').trim(),
+                createdAt: u.createdAt || new Date().toISOString()
+            })).filter(u => u.username);
+        }
+
         function loadLocalData() {
-            const saved = localStorage.getItem(STORAGE_KEYS.DATA);
-            if (saved) {
-                try {
-                    appData = JSON.parse(saved);
-                    if (!appData.assets) appData.assets = [];
-                    if (!appData.musnah) appData.musnah = [];
-                    if (!appData.history) appData.history = [];
-                } catch {
-                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            try {
+                const raw = JSON.parse(localStorage.getItem(STORAGE_DATA_KEY) || 'null');
+                if (!raw) {
+                    return {
+                        assets: [
+                            { id: '1', code: 'UTL-001', name: 'PC Kasir Utama', category: 'CPU', location: 'Front Office', status: 'BAIK' },
+                            { id: '2', code: 'UTL-002', name: 'Scanner Gudang A', category: 'GUN SCANNER', location: 'Gudang A', status: 'BAIK' },
+                            { id: '3', code: 'UTL-003', name: 'UPS Server Rack', category: 'UPS', location: 'Server Room', status: 'RUSAK' }
+                        ],
+                        musnah: [],
+                        history: [{ time: new Date().toLocaleString('id-ID'), type: 'INIT', desc: 'Inisialisasi data Utility Support', user: 'system' }],
+                        users: [...DEFAULT_USERS]
+                    };
                 }
-            } else {
-                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
-                saveLocalData();
+                return {
+                    assets: Array.isArray(raw.assets) ? raw.assets : [],
+                    musnah: Array.isArray(raw.musnah) ? raw.musnah : [],
+                    history: Array.isArray(raw.history) ? raw.history : [],
+                    users: normalizeUsersList(raw.users)
+                };
+            } catch {
+                return { assets: [], musnah: [], history: [], users: [...DEFAULT_USERS] };
             }
         }
 
         function saveLocalData() {
-            localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appData));
+            appData.users = normalizeUsersList(appData.users);
+            localStorage.setItem(STORAGE_DATA_KEY, JSON.stringify(appData));
         }
 
-        function saveAndSync() {
-            saveLocalData();
-            renderAll();
-            pushToGitHub(false);
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toast-container');
+            const color = type === 'success' ? 'bg-emerald-600' : type === 'error' ? 'bg-rose-600' : 'bg-slate-800';
+            const el = document.createElement('div');
+            el.className = `${color} text-white text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 3200);
         }
 
-        function addHistory(action, detail) {
-            appData.history.unshift({
-                id: 'log-' + Date.now() + Math.random().toString(36).slice(2, 5),
-                timestamp: new Date().toISOString(),
-                action,
-                detail
-            });
-            // Keep max 200 logs
-            if (appData.history.length > 200) {
-                appData.history = appData.history.slice(0, 200);
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash text-xs';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye text-xs';
             }
         }
 
-        // --- NAVIGATION ---
-        function switchTab(tabId) {
-            currentTab = tabId;
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
-            document.getElementById('tab-' + tabId).classList.remove('hidden');
-
-            // Desktop active state
-            document.querySelectorAll('.nav-tab-desktop').forEach(btn => {
-                if (btn.dataset.tab === tabId) {
-                    btn.className = 'nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-brand-600 shadow-sm';
-                } else {
-                    btn.className = 'nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-500 hover:text-slate-800';
-                }
-            });
-
-            // Mobile active state
-            document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
-                if (btn.dataset.tab === tabId) {
-                    btn.className = 'nav-tab-mobile flex flex-col items-center justify-center gap-1 transition text-brand-600';
-                } else {
-                    btn.className = 'nav-tab-mobile flex flex-col items-center justify-center gap-1 transition text-slate-400';
-                }
-            });
-
-            renderAll();
-            window.scrollTo({ top: 0, behavior: 'smooth' });
+        function isCurrentUserAdmin() {
+            return currentUser && currentUser.role === 'admin';
         }
 
-        // --- RENDER FUNCTIONS ---
+        function handleLogin(event) {
+            event.preventDefault();
+            const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
+            const password = document.getElementById('login-password').value || '';
+
+            appData.users = normalizeUsersList(appData.users);
+            const found = appData.users.find(u => u.username === username && u.password === password);
+
+            // Izinkan login default admin/admin123 jika belum diubah
+            const isDefaultAdmin = username === 'admin' && password === 'admin123';
+            if (!found && !isDefaultAdmin) {
+                showToast('Username atau password salah.', 'error');
+                return;
+            }
+
+            currentUser = found ? { ...found } : { username: 'admin', password: '123', role: 'admin', name: 'Administrator' };
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            enterApp();
+            pullFromGitHub(true);
+        }
+
+        function logout() {
+            sessionStorage.removeItem(SESSION_KEY);
+            currentUser = null;
+            document.getElementById('app-shell').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-form').reset();
+        }
+
+        function enterApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('app-shell').classList.remove('hidden');
+            document.getElementById('app-shell').classList.add('flex');
+            renderUserBadge();
+            populateCategorySelect();
+            fillSettingsInputs();
+            renderAll();
+            switchTab(activeTab);
+        }
+
+        function renderUserBadge() {
+            if (!currentUser) return;
+            document.getElementById('active-user-label').textContent = `${currentUser.name} (${currentUser.username} • ${currentUser.role})`;
+            document.getElementById('admin-users-panel').classList.toggle('hidden', !isCurrentUserAdmin());
+        }
+
+        function switchTab(tab) {
+            activeTab = tab;
+            ['ringkasan', 'inventory', 'riwayat', 'setting'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+            });
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const active = btn.dataset.tab === tab;
+                btn.classList.toggle('text-brand-600', active);
+                btn.classList.toggle('font-semibold', active);
+                if (btn.classList.contains('rounded-full')) {
+                    btn.classList.toggle('bg-brand-600', active);
+                    btn.classList.toggle('text-white', active);
+                }
+            });
+        }
+
+        function populateCategorySelect() {
+            const sel = document.getElementById('asset-category');
+            sel.innerHTML = CATEGORIES.filter(c => c.id !== 'RUSAK').map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+        }
+
+        function fillSettingsInputs() {
+            document.getElementById('gh-owner').value = syncConfig.owner || '';
+            document.getElementById('gh-repo').value = syncConfig.repo || '';
+            document.getElementById('gh-branch').value = syncConfig.branch || 'main';
+            document.getElementById('gh-path').value = syncConfig.path || 'utility_data.json';
+            document.getElementById('gh-token').value = syncConfig.token || '';
+            if (currentUser) {
+                document.getElementById('set-auth-user').value = currentUser.username;
+                document.getElementById('set-auth-pass').value = '';
+            }
+        }
+
+        function addHistory(type, desc) {
+            appData.history.unshift({
+                time: new Date().toLocaleString('id-ID'),
+                type,
+                desc,
+                user: currentUser ? currentUser.username : 'system'
+            });
+            appData.history = appData.history.slice(0, 200);
+        }
+
         function renderAll() {
             renderDashboard();
             renderCategoryPills();
             renderInventory();
             renderHistory();
+            renderUsersList();
+            document.getElementById('musnah-btn-count').textContent = appData.musnah.length;
         }
 
         function renderDashboard() {
             const total = appData.assets.length;
-            const rusak = appData.assets.filter(a => a.status === 'Rusak').length;
-            const normal = total - rusak;
-            const musnah = appData.musnah.length;
-
+            const baik = appData.assets.filter(a => a.status === 'BAIK').length;
+            const rusak = appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length;
             document.getElementById('stat-total').textContent = total;
-            document.getElementById('stat-normal').textContent = normal;
+            document.getElementById('stat-baik').textContent = baik;
             document.getElementById('stat-rusak').textContent = rusak;
-            document.getElementById('stat-musnah').textContent = musnah;
-            document.getElementById('btn-musnah-count').textContent = musnah;
+            document.getElementById('stat-musnah').textContent = appData.musnah.length;
 
-            // Distribution chart
-            const counts = {};
-            CATEGORIES.forEach(c => {
-                if (c.id !== 'SEMUA' && c.id !== 'RUSAK') counts[c.id] = 0;
-            });
-            appData.assets.forEach(a => {
-                counts[a.category] = (counts[a.category] || 0) + 1;
-            });
-
-            const sortedCats = Object.entries(counts)
-                .filter(([, count]) => count > 0)
-                .sort((a, b) => b[1] - a[1]);
-
-            document.getElementById('dashboard-cat-total').textContent = `${sortedCats.length} kategori aktif`;
-            const chartEl = document.getElementById('category-chart-container');
-
-            if (sortedCats.length === 0) {
-                chartEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Belum ada data aset.</p>`;
-            } else {
-                const maxVal = sortedCats[0][1] || 1;
-                chartEl.innerHTML = sortedCats.map(([cat, count]) => {
-                    const pct = Math.round((count / total) * 100);
-                    const barWidth = Math.round((count / maxVal) * 100);
-                    return `
-                        <div>
-                            <div class="flex items-center justify-between text-xs font-semibold mb-1">
-                                <span class="text-slate-700">${escapeHtml(cat)}</span>
-                                <span class="text-slate-500">${count} aset (${pct}%)</span>
-                            </div>
-                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                                <div class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
-                            </div>
+            const bars = document.getElementById('category-bars');
+            bars.innerHTML = CATEGORIES.map(cat => {
+                const count = cat.id === 'RUSAK'
+                    ? appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length
+                    : appData.assets.filter(a => a.category === cat.id).length;
+                const pct = total ? Math.round((count / total) * 100) : 0;
+                return `
+                    <div>
+                        <div class="flex justify-between text-xs mb-1">
+                            <span class="font-medium text-slate-700">${cat.label}</span>
+                            <span class="text-slate-500">${count} (${pct}%)</span>
                         </div>
-                    `;
-                }).join('');
-            }
-
-            // Recent activity
-            const actEl = document.getElementById('recent-activity-list');
-            const recents = appData.history.slice(0, 6);
-            if (recents.length === 0) {
-                actEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">Belum ada aktivitas.</p>`;
-            } else {
-                actEl.innerHTML = recents.map(h => {
-                    const badge = getActionBadge(h.action);
-                    return `
-                        <div class="flex items-start gap-2.5 text-xs">
-                            <span class="px-2 py-0.5 rounded font-bold shrink-0 ${badge.cls}">${escapeHtml(h.action)}</span>
-                            <div class="min-w-0">
-                                <p class="text-slate-700 leading-snug">${escapeHtml(h.detail)}</p>
-                                <p class="text-[10px] text-slate-400 mt-0.5">${formatTime(h.timestamp)}</p>
-                            </div>
+                        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
+                            <div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div>
                         </div>
-                    `;
-                }).join('');
-            }
+                    </div>
+                `;
+            }).join('');
+
+            const recent = document.getElementById('recent-activity');
+            recent.innerHTML = appData.history.slice(0, 6).map(h => `
+                <div class="border-l-2 border-brand-600 pl-3">
+                    <p class="text-slate-800 font-medium">${h.desc}</p>
+                    <p class="text-xs text-slate-400">${h.user} • ${h.time}</p>
+                </div>
+            `).join('') || '<p class="text-slate-400">Belum ada aktivitas.</p>';
         }
 
         function renderCategoryPills() {
+            const total = appData.assets.length;
+            document.getElementById('filter-total-count').textContent = total;
             const container = document.getElementById('category-filter-pills');
-            document.getElementById('filter-total-count').textContent = appData.assets.length;
 
-            container.innerHTML = CATEGORIES.map(cat => {
-                let count = 0;
-                if (cat.id === 'SEMUA') count = appData.assets.length;
-                else if (cat.id === 'RUSAK') count = appData.assets.filter(a => a.status === 'Rusak').length;
-                else count = appData.assets.filter(a => a.category === cat.id).length;
+            const allBtn = `
+                <button onclick="selectCategory('SEMUA')" class="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition ${activeCategory === 'SEMUA' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                    <i class="fa-solid fa-layer-group"></i> SEMUA
+                    <span class="px-1.5 py-0.5 rounded-full text-[11px] ${activeCategory === 'SEMUA' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${total}</span>
+                </button>
+            `;
 
-                const isActive = currentCategory === cat.id;
-                const activeClasses = isActive
-                    ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-blue-500/20'
-                    : 'bg-white text-slate-700 border-slate-200 hover:border-brand-400 hover:bg-blue-50/40';
-                const badgeClasses = isActive
-                    ? 'bg-white/25 text-white'
-                    : 'bg-slate-100 text-slate-600';
-
+            const catBtns = CATEGORIES.map(cat => {
+                const count = cat.id === 'RUSAK'
+                    ? appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length
+                    : appData.assets.filter(a => a.category === cat.id).length;
+                const active = activeCategory === cat.id;
                 return `
-                    <button onclick="selectCategory('${cat.id}')"
-                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition ${activeClasses}">
-                        <i class="fa-solid ${cat.icon}"></i>
-                        <span>${cat.label}</span>
-                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClasses}">${count}</span>
+                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition ${active ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
+                        <i class="fa-solid ${cat.icon}"></i> ${cat.label}
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
                     </button>
                 `;
             }).join('');
+
+            container.innerHTML = allBtn + catBtns;
         }
 
-        function selectCategory(catId) {
-            currentCategory = catId;
+        function selectCategory(cat) {
+            activeCategory = cat;
             renderCategoryPills();
             renderInventory();
         }
 
         function renderInventory() {
-            const q = (document.getElementById('inventory-search').value || '').toLowerCase().trim();
-            const tbody = document.getElementById('inventory-table-body');
-            const emptyState = document.getElementById('inventory-empty-state');
-
-            const filtered = appData.assets.filter(item => {
-                const matchCat =
-                    currentCategory === 'SEMUA' ? true :
-                    currentCategory === 'RUSAK' ? item.status === 'Rusak' :
-                    item.category === currentCategory;
-                if (!matchCat) return false;
-                if (!q) return true;
-                return (
-                    (item.name || '').toLowerCase().includes(q) ||
-                    (item.sn || '').toLowerCase().includes(q) ||
-                    (item.category || '').toLowerCase().includes(q) ||
-                    (item.location || '').toLowerCase().includes(q) ||
-                    (item.pic || '').toLowerCase().includes(q) ||
-                    (item.notes || '').toLowerCase().includes(q)
-                );
+            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            const filtered = appData.assets.filter(a => {
+                const matchCat = activeCategory === 'SEMUA'
+                    ? true
+                    : activeCategory === 'RUSAK'
+                        ? (a.status === 'RUSAK' || a.category === 'RUSAK')
+                        : a.category === activeCategory;
+                const matchSearch = !q || [a.code, a.name, a.category, a.location, a.status].some(v => String(v || '').toLowerCase().includes(q));
+                return matchCat && matchSearch;
             });
 
-            if (filtered.length === 0) {
-                tbody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            tbody.innerHTML = filtered.map(item => {
-                const isRusak = item.status === 'Rusak';
-                const statusBadge = isRusak
-                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200"><i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Rusak</span>`
-                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200"><i class="fa-solid fa-circle-check text-[10px]"></i> Aktif</span>`;
-
-                return `
-                    <tr class="hover:bg-slate-50/80 transition">
-                        <td class="px-4 py-3.5">
-                            <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
-                            ${item.notes ? `<div class="text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(item.notes)}</div>` : ''}
-                        </td>
-                        <td class="px-4 py-3.5">
-                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">${escapeHtml(item.category)}</span>
-                        </td>
-                        <td class="px-4 py-3.5 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(item.sn)}</td>
-                        <td class="px-4 py-3.5">
-                            <div class="text-xs font-semibold text-slate-700">${escapeHtml(item.location || '-')}</div>
-                            <div class="text-[11px] text-slate-400">PIC: ${escapeHtml(item.pic || '-')}</div>
-                        </td>
-                        <td class="px-4 py-3.5 whitespace-nowrap">${statusBadge}</td>
-                        <td class="px-4 py-3.5 text-right whitespace-nowrap">
-                            <div class="inline-flex items-center gap-1">
-                                <button onclick="toggleAssetStatus('${item.id}')" title="${isRusak ? 'Tandai Normal' : 'Tandai Rusak'}"
-                                    class="w-8 h-8 rounded-lg ${isRusak ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'} transition flex items-center justify-center">
-                                    <i class="fa-solid ${isRusak ? 'fa-wrench' : 'fa-triangle-exclamation'} text-xs"></i>
-                                </button>
-                                <button onclick="openAssetModal('${item.id}')" title="Edit"
-                                    class="w-8 h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
-                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
-                                </button>
-                                <button onclick="confirmDisposeAsset('${item.id}')" title="Musnahkan"
-                                    class="w-8 h-8 rounded-lg text-purple-600 hover:bg-purple-50 transition flex items-center justify-center">
-                                    <i class="fa-solid fa-box-archive text-xs"></i>
-                                </button>
-                                <button onclick="confirmDeleteAsset('${item.id}')" title="Hapus Permanen"
-                                    class="w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 transition flex items-center justify-center">
-                                    <i class="fa-solid fa-trash-can text-xs"></i>
-                                </button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            }).join('');
+            document.getElementById('inventory-result-count').textContent = `Menampilkan ${filtered.length} data`;
+            const tbody = document.getElementById('inventory-tbody');
+            tbody.innerHTML = filtered.map(a => `
+                <tr class="hover:bg-slate-50">
+                    <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-700">${a.code}</td>
+                    <td class="py-3 px-4 font-medium text-slate-900">${a.name}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${a.category}</td>
+                    <td class="py-3 px-4 text-xs text-slate-600">${a.location}</td>
+                    <td class="py-3 px-4">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${a.status === 'BAIK' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${a.status}</span>
+                    </td>
+                    <td class="py-3 px-4 text-right whitespace-nowrap">
+                        <button onclick="openAssetModal('${a.id}')" class="text-brand-600 hover:underline text-xs font-semibold mr-2">Edit</button>
+                        <button onclick="moveToMusnah('${a.id}')" class="text-purple-600 hover:underline text-xs font-semibold">Musnahkan</button>
+                    </td>
+                </tr>
+            `).join('') || '<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada data aset.</td></tr>';
         }
 
-        function renderHistory() {
-            const q = (document.getElementById('history-search').value || '').toLowerCase().trim();
-            const container = document.getElementById('history-timeline');
-            const filtered = appData.history.filter(h =>
-                !q ||
-                (h.action || '').toLowerCase().includes(q) ||
-                (h.detail || '').toLowerCase().includes(q)
-            );
-
-            if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Belum ada riwayat aktivitas.</p>`;
-                return;
-            }
-
-            container.innerHTML = filtered.map(h => {
-                const badge = getActionBadge(h.action);
-                return `
-                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
-                        <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${badge.cls}">${escapeHtml(h.action)}</span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm text-slate-800">${escapeHtml(h.detail)}</p>
-                            <p class="text-[11px] text-slate-400 mt-1"><i class="fa-regular fa-clock mr-1"></i>${formatTime(h.timestamp)}</p>
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        // --- ASSET CRUD ---
-        function openAssetModal(id = null) {
-            const modal = document.getElementById('asset-modal');
-            const form = document.getElementById('asset-form');
-            const title = document.getElementById('asset-modal-title');
-            form.reset();
-
+        function openAssetModal(id = '') {
+            document.getElementById('asset-modal').classList.remove('hidden');
             if (id) {
-                const item = appData.assets.find(a => a.id === id);
-                if (!item) return;
-                title.textContent = 'Edit Data Utilitas';
-                document.getElementById('asset-id').value = item.id;
-                document.getElementById('asset-name').value = item.name || '';
-                document.getElementById('asset-category').value = item.category || 'CPU';
-                document.getElementById('asset-sn').value = item.sn || '';
-                document.getElementById('asset-location').value = item.location || '';
-                document.getElementById('asset-pic').value = item.pic || '';
-                document.getElementById('asset-status').value = item.status || 'Aktif';
-                document.getElementById('asset-notes').value = item.notes || '';
+                const a = appData.assets.find(item => item.id === id);
+                if (!a) return;
+                document.getElementById('asset-modal-title').textContent = 'Edit Aset Utility';
+                document.getElementById('asset-id').value = a.id;
+                document.getElementById('asset-code').value = a.code;
+                document.getElementById('asset-name').value = a.name;
+                document.getElementById('asset-category').value = a.category;
+                document.getElementById('asset-location').value = a.location;
+                document.getElementById('asset-status').value = a.status;
             } else {
-                title.textContent = 'Tambah Utilitas Baru';
+                document.getElementById('asset-modal-title').textContent = 'Tambah Aset Utility';
                 document.getElementById('asset-id').value = '';
-                if (currentCategory !== 'SEMUA' && currentCategory !== 'RUSAK') {
-                    document.getElementById('asset-category').value = currentCategory;
-                }
+                document.getElementById('asset-code').value = '';
+                document.getElementById('asset-name').value = '';
+                document.getElementById('asset-location').value = '';
+                document.getElementById('asset-status').value = 'BAIK';
             }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
         }
 
         function closeAssetModal() {
-            const modal = document.getElementById('asset-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+            document.getElementById('asset-modal').classList.add('hidden');
         }
 
         function handleSaveAsset(e) {
             e.preventDefault();
             const id = document.getElementById('asset-id').value;
             const payload = {
+                id: id || String(Date.now()),
+                code: document.getElementById('asset-code').value.trim(),
                 name: document.getElementById('asset-name').value.trim(),
                 category: document.getElementById('asset-category').value,
-                sn: document.getElementById('asset-sn').value.trim(),
                 location: document.getElementById('asset-location').value.trim(),
-                pic: document.getElementById('asset-pic').value.trim(),
-                status: document.getElementById('asset-status').value,
-                notes: document.getElementById('asset-notes').value.trim(),
-                updatedAt: new Date().toISOString()
+                status: document.getElementById('asset-status').value
             };
 
             if (id) {
-                const idx = appData.assets.findIndex(a => a.id === id);
-                if (idx !== -1) {
-                    appData.assets[idx] = { ...appData.assets[idx], ...payload };
-                    addHistory('EDIT', `Mengubah data "${payload.name}" (${payload.sn}).`);
-                    showToast('Data aset berhasil diperbarui!', 'success');
-                }
+                const idx = appData.assets.findIndex(x => x.id === id);
+                if (idx !== -1) appData.assets[idx] = payload;
+                addHistory('EDIT', `Mengubah aset ${payload.code} (${payload.name})`);
             } else {
-                appData.assets.unshift({
-                    id: 'ast-' + Date.now() + Math.random().toString(36).slice(2, 5),
-                    ...payload
-                });
-                addHistory('TAMBAH', `Menambahkan aset baru "${payload.name}" (${payload.sn}) kategori ${payload.category}.`);
-                showToast('Aset baru berhasil ditambahkan!', 'success');
+                appData.assets.unshift(payload);
+                addHistory('ADD', `Menambah aset ${payload.code} (${payload.name})`);
             }
 
+            saveLocalData();
             closeAssetModal();
-            saveAndSync();
+            renderAll();
+            showToast('Data aset tersimpan.', 'success');
+            pushToGitHub(`Save asset ${payload.code}`, true);
         }
 
-        function toggleAssetStatus(id) {
-            const idx = appData.assets.findIndex(a => a.id === id);
+        function moveToMusnah(id) {
+            const idx = appData.assets.findIndex(x => x.id === id);
             if (idx === -1) return;
-            const item = appData.assets[idx];
-            const newStatus = item.status === 'Rusak' ? 'Aktif' : 'Rusak';
-            item.status = newStatus;
-            item.updatedAt = new Date().toISOString();
-            addHistory(newStatus === 'Rusak' ? 'RUSAK' : 'NORMAL', `Mengubah status "${item.name}" (${item.sn}) menjadi ${newStatus}.`);
-            saveAndSync();
-            showToast(`Status diubah menjadi ${newStatus}.`, 'info');
+            const [item] = appData.assets.splice(idx, 1);
+            appData.musnah.unshift({ ...item, musnahAt: new Date().toLocaleString('id-ID'), by: currentUser?.username || 'system' });
+            addHistory('MUSNAH', `Memusnahkan aset ${item.code} (${item.name})`);
+            saveLocalData();
+            renderAll();
+            showToast('Aset dipindahkan ke History Musnah.', 'info');
+            pushToGitHub(`Musnah asset ${item.code}`, true);
         }
 
-        function confirmDisposeAsset(id) {
-            const item = appData.assets.find(a => a.id === id);
-            if (!item) return;
-            openConfirmModal('Musnahkan Aset?', `Aset "${item.name}" (${item.sn}) akan dipindahkan ke History Musnah.`, () => {
-                appData.assets = appData.assets.filter(a => a.id !== id);
-                appData.musnah.unshift({ ...item, status: 'Dimusnahkan', disposedAt: new Date().toISOString() });
-                addHistory('MUSNAH', `Memusnahkan aset "${item.name}" (${item.sn}).`);
-                saveAndSync();
-                showToast('Aset dipindahkan ke History Musnah.', 'info');
-            });
-        }
-
-        function confirmDeleteAsset(id) {
-            const item = appData.assets.find(a => a.id === id);
-            if (!item) return;
-            openConfirmModal('Hapus Permanen?', `Aset "${item.name}" (${item.sn}) akan dihapus permanen dari sistem.`, () => {
-                appData.assets = appData.assets.filter(a => a.id !== id);
-                addHistory('HAPUS', `Menghapus permanen aset "${item.name}" (${item.sn}).`);
-                saveAndSync();
-                showToast('Aset berhasil dihapus.', 'success');
-            });
-        }
-
-        // --- AUTHENTICATION & MULTI-USER SESSION ---
-        function ensureUsersIntegrity() {
-            if (!Array.isArray(appData.users) || appData.users.length === 0) {
-                const legacyAuth = localStorage.getItem(STORAGE_KEYS.AUTH);
-                if (legacyAuth) {
-                    try {
-                        const parsed = JSON.parse(legacyAuth);
-                        appData.users = [{
-                            username: parsed.user || 'admin',
-                            fullName: 'Administrator',
-                            pass: parsed.pass || 'admin123',
-                            role: 'admin',
-                            createdAt: new Date().toISOString()
-                        }];
-                    } catch {
-                        appData.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
-                    }
-                } else {
-                    appData.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
-                }
-            }
-            // Ensure default admin always exists
-            if (!appData.users.some(u => u.username === 'admin')) {
-                appData.users.unshift({
-                    username: 'admin',
-                    fullName: 'Administrator',
-                    pass: 'admin123',
-                    role: 'admin',
-                    createdAt: new Date().toISOString()
-                });
-            }
-            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(appData.users));
-        }
-
-        function loadAuthUI() {
-            if (!currentUser) return;
-            const roleUpper = (currentUser.role || 'user').toUpperCase();
-            document.getElementById('header-user-name').textContent = currentUser.fullName || currentUser.username;
-            const roleBadge = document.getElementById('header-user-role');
-            roleBadge.textContent = roleUpper;
-            roleBadge.className = currentUser.role === 'admin'
-                ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700'
-                : 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700';
-
-            document.getElementById('set-auth-user').value = currentUser.username;
-            document.getElementById('set-auth-pass').value = '';
-            document.getElementById('setting-current-user-badge').textContent = `${currentUser.fullName || currentUser.username} (${roleUpper})`;
-
-            const adminCard = document.getElementById('admin-user-management-card');
-            if (currentUser.role === 'admin') {
-                adminCard.classList.remove('hidden');
-                renderUsersList();
-            } else {
-                adminCard.classList.add('hidden');
-            }
-        }
-
-        function checkSession() {
-            const isLoggedIn = sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
-            const savedUserStr = sessionStorage.getItem(STORAGE_KEYS.SESSION_USER);
-            if (isLoggedIn && savedUserStr) {
-                try {
-                    currentUser = JSON.parse(savedUserStr);
-                } catch {
-                    currentUser = null;
-                }
-            } else {
-                currentUser = null;
-            }
-
-            if (isLoggedIn && currentUser) {
-                document.getElementById('login-screen').classList.add('hidden');
-                document.getElementById('app-container').classList.remove('hidden');
-                loadAuthUI();
-                switchTab('dashboard');
-                renderAll();
-                // Try silent pull if GitHub configured
-                const gh = getGitHubConfig();
-                if (gh.token && gh.repo && gh.user) {
-                    pullFromGitHub(false);
-                } else {
-                    setSyncStatus('local', 'Local Mode');
-                }
-            } else {
-                document.getElementById('login-screen').classList.remove('hidden');
-                document.getElementById('app-container').classList.add('hidden');
-            }
-        }
-
-        function handleLogin(e) {
-            e.preventDefault();
-            ensureUsersIntegrity();
-            const u = document.getElementById('login-username').value.trim();
-            const p = document.getElementById('login-password').value;
-
-            const matched = appData.users.find(user => user.username === u && user.pass === p);
-            if (matched) {
-                currentUser = {
-                    username: matched.username,
-                    fullName: matched.fullName || matched.username,
-                    role: matched.role || 'user'
-                };
-                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
-                sessionStorage.setItem(STORAGE_KEYS.SESSION_USER, JSON.stringify(currentUser));
-                document.getElementById('login-error').classList.add('hidden');
-                addHistory('LOGIN', `Pengguna "${currentUser.username}" (${currentUser.role}) berhasil masuk.`);
-                saveLocalData();
-                checkSession();
-                showToast(`Selamat datang, ${currentUser.fullName}!`, 'success');
-            } else {
-                document.getElementById('login-error').classList.remove('hidden');
-            }
-        }
-
-        function logoutApp() {
-            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
-            sessionStorage.removeItem(STORAGE_KEYS.SESSION_USER);
-            currentUser = null;
-            document.getElementById('login-password').value = '';
-            checkSession();
-            showToast('Anda telah keluar dari aplikasi.', 'info');
-        }
-
-        function handleSaveAuthConfig(e) {
-            e.preventDefault();
-            if (!currentUser) return;
-            const newPass = document.getElementById('set-auth-pass').value;
-            if (!newPass || newPass.length < 4) {
-                showToast('Password minimal 4 karakter.', 'error');
-                return;
-            }
-            const idx = appData.users.findIndex(u => u.username === currentUser.username);
-            if (idx !== -1) {
-                appData.users[idx].pass = newPass;
-                document.getElementById('set-auth-pass').value = '';
-                addHistory('USER', `Memperbarui password akun "${currentUser.username}".`);
-                saveAndSync();
-                showToast('Password Anda berhasil diperbarui!', 'success');
-            }
-        }
-
-        // --- ADMIN USER MANAGEMENT ---
-        function renderUsersList() {
-            const container = document.getElementById('registered-users-list');
-            const countEl = document.getElementById('registered-users-count');
-            ensureUsersIntegrity();
-            countEl.textContent = appData.users.length;
-
-            container.innerHTML = appData.users.map(u => {
-                const isDefaultAdmin = u.username === 'admin';
-                const isSelf = currentUser && currentUser.username === u.username;
-                const roleBadge = u.role === 'admin'
-                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">ADMIN</span>`
-                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">USER</span>`;
-
-                return `
-                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-                        <div class="min-w-0">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="font-bold text-sm text-slate-900">${escapeHtml(u.fullName || u.username)}</span>
-                                ${roleBadge}
-                                ${isSelf ? `<span class="text-[10px] font-semibold text-brand-600">(Anda)</span>` : ''}
-                            </div>
-                            <p class="text-xs text-slate-500 font-mono mt-0.5">@${escapeHtml(u.username)}</p>
-                        </div>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button onclick="openEditUserPassModal('${escapeHtml(u.username)}')" title="Reset Password"
-                                class="w-8 h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
-                                <i class="fa-solid fa-key text-xs"></i>
-                            </button>
-                            ${(!isDefaultAdmin && !isSelf) ? `
-                                <button onclick="confirmDeleteUser('${escapeHtml(u.username)}')" title="Hapus User"
-                                    class="w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 transition flex items-center justify-center">
-                                    <i class="fa-solid fa-trash-can text-xs"></i>
-                                </button>
-                            ` : `
-                                <span class="w-8 h-8 flex items-center justify-center text-slate-300" title="Akun terlindungi">
-                                    <i class="fa-solid fa-lock text-xs"></i>
-                                </span>
-                            `}
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function handleRegisterUser(e) {
-            e.preventDefault();
-            if (!currentUser || currentUser.role !== 'admin') {
-                showToast('Hanya Admin yang dapat mendaftarkan user baru.', 'error');
-                return;
-            }
-            const username = document.getElementById('reg-username').value.trim().toLowerCase();
-            const fullName = document.getElementById('reg-fullname').value.trim();
-            const pass = document.getElementById('reg-password').value;
-            const role = document.getElementById('reg-role').value;
-
-            if (!username || !fullName || !pass) return;
-            if (pass.length < 4) {
-                showToast('Password minimal 4 karakter.', 'error');
-                return;
-            }
-            if (appData.users.some(u => u.username.toLowerCase() === username)) {
-                showToast(`Username "${username}" sudah terdaftar!`, 'error');
-                return;
-            }
-
-            appData.users.push({
-                username,
-                fullName,
-                pass,
-                role,
-                createdAt: new Date().toISOString()
-            });
-
-            document.getElementById('register-user-form').reset();
-            addHistory('USER', `Admin mendaftarkan user baru "${username}" (${fullName}, role: ${role}).`);
-            saveAndSync();
-            renderUsersList();
-            showToast(`User "${username}" berhasil didaftarkan!`, 'success');
-        }
-
-        function openEditUserPassModal(username) {
-            const target = appData.users.find(u => u.username === username);
-            if (!target) return;
-            document.getElementById('edit-target-username').value = username;
-            document.getElementById('edit-target-label').textContent = `${target.fullName || username} (@${username})`;
-            document.getElementById('edit-target-newpass').value = '';
-            const modal = document.getElementById('edit-user-pass-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeEditUserPassModal() {
-            const modal = document.getElementById('edit-user-pass-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function handleSaveEditedUserPass(e) {
-            e.preventDefault();
-            const username = document.getElementById('edit-target-username').value;
-            const newPass = document.getElementById('edit-target-newpass').value;
-            if (newPass.length < 4) {
-                showToast('Password minimal 4 karakter.', 'error');
-                return;
-            }
-            const idx = appData.users.findIndex(u => u.username === username);
-            if (idx !== -1) {
-                appData.users[idx].pass = newPass;
-                addHistory('USER', `Admin mereset password user "${username}".`);
-                saveAndSync();
-                closeEditUserPassModal();
-                showToast(`Password "${username}" berhasil diubah!`, 'success');
-            }
-        }
-
-        function confirmDeleteUser(username) {
-            if (username === 'admin' || (currentUser && currentUser.username === username)) {
-                showToast('Tidak dapat menghapus akun admin utama atau akun yang sedang login.', 'error');
-                return;
-            }
-            openConfirmModal(
-                'Hapus User?',
-                `Yakin ingin menghapus akun "@${username}"? User tidak akan bisa login lagi.`,
-                () => {
-                    appData.users = appData.users.filter(u => u.username !== username);
-                    addHistory('USER', `Admin menghapus akun user "${username}".`);
-                    saveAndSync();
-                    renderUsersList();
-                    showToast(`Akun "${username}" berhasil dihapus.`, 'success');
-                }
-            );
-        }
-
-        function clearHistoryLog() {
-            openConfirmModal('Bersihkan Riwayat?', 'Semua catatan riwayat aktivitas akan dihapus.', () => {
-                appData.history = [{ id: 'log-' + Date.now(), timestamp: new Date().toISOString(), action: 'SYSTEM', detail: 'Riwayat aktivitas dibersihkan.' }];
-                saveAndSync();
-                showToast('Riwayat dibersihkan.', 'info');
-            });
-        }
-
-        // --- HISTORY MUSNAH MODAL ---
         function openMusnahModal() {
-            const modal = document.getElementById('musnah-modal');
-            const container = document.getElementById('musnah-list-container');
-
-            if (appData.musnah.length === 0) {
-                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Belum ada aset yang dimusnahkan.</p>`;
-            } else {
-                container.innerHTML = appData.musnah.map(item => `
-                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <div class="flex items-center gap-2">
-                                <span class="font-bold text-slate-900">${escapeHtml(item.name)}</span>
-                                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">${escapeHtml(item.category)}</span>
-                            </div>
-                            <p class="text-xs font-mono text-slate-500 mt-0.5">SN: ${escapeHtml(item.sn)} • Lokasi: ${escapeHtml(item.location || '-')}</p>
-                            <p class="text-[11px] text-slate-400 mt-0.5">Dimusnahkan: ${formatTime(item.disposedAt)}</p>
-                        </div>
-                        <button onclick="restoreMusnah('${item.id}')"
-                            class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-400 text-xs font-semibold text-brand-600 transition shrink-0">
-                            <i class="fa-solid fa-rotate-left mr-1"></i> Pulihkan
-                        </button>
+            const list = document.getElementById('musnah-list');
+            list.innerHTML = appData.musnah.map(m => `
+                <div class="py-3 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="font-semibold text-slate-800">${m.code} — ${m.name}</p>
+                        <p class="text-xs text-slate-500">${m.category} • ${m.location} • ${m.musnahAt}</p>
                     </div>
-                `).join('');
-            }
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+                </div>
+            `).join('') || '<p class="text-slate-400 text-center py-6">Belum ada history musnah.</p>';
+            document.getElementById('musnah-modal').classList.remove('hidden');
         }
 
         function closeMusnahModal() {
             document.getElementById('musnah-modal').classList.add('hidden');
-            document.getElementById('musnah-modal').classList.remove('flex');
-        }
-
-        function restoreMusnah(id) {
-            const item = appData.musnah.find(m => m.id === id);
-            if (!item) return;
-            appData.musnah = appData.musnah.filter(m => m.id !== id);
-            appData.assets.unshift({ ...item, status: 'Aktif', updatedAt: new Date().toISOString() });
-            addHistory('NORMAL', `Memulihkan aset "${item.name}" (${item.sn}) dari History Musnah.`);
-            saveAndSync();
-            openMusnahModal();
-            showToast('Aset berhasil dipulihkan!', 'success');
-        }
-
-        // --- EXCEL IMPORT & EXPORT (SheetJS) ---
-        function handleExcelImport(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                try {
-                    const data = new Uint8Array(e.target.result);
-                    const workbook = XLSX.read(data, { type: 'array' });
-                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                    const rows = XLSX.utils.sheet_to_json(sheet);
-
-                    let added = 0;
-                    let updated = 0;
-
-                    rows.forEach(row => {
-                        const name = row['Nama'] || row['NAMA'] || row['Nama Barang'] || row['name'] || '';
-                        const sn = String(row['SN'] || row['Serial Number'] || row['Kode'] || row['sn'] || '').trim();
-                        if (!name && !sn) return;
-
-                        const categoryRaw = String(row['Kategori'] || row['KATEGORI'] || row['category'] || 'CPU').toUpperCase().trim();
-                        const statusRaw = String(row['Status'] || row['STATUS'] || row['status'] || 'Aktif').trim();
-                        const location = row['Lokasi'] || row['LOKASI'] || row['location'] || '';
-                        const pic = row['PIC'] || row['User'] || row['pic'] || '';
-                        const notes = row['Catatan'] || row['notes'] || '';
-
-                        const existingIdx = sn ? appData.assets.findIndex(a => a.sn === sn) : -1;
-                        if (existingIdx !== -1) {
-                            appData.assets[existingIdx] = {
-                                ...appData.assets[existingIdx],
-                                name: name || appData.assets[existingIdx].name,
-                                category: categoryRaw || appData.assets[existingIdx].category,
-                                location: location || appData.assets[existingIdx].location,
-                                pic: pic || appData.assets[existingIdx].pic,
-                                status: statusRaw.toLowerCase().includes('rusak') ? 'Rusak' : 'Aktif',
-                                notes: notes || appData.assets[existingIdx].notes,
-                                updatedAt: new Date().toISOString()
-                            };
-                            updated++;
-                        } else {
-                            appData.assets.unshift({
-                                id: 'ast-' + Date.now() + Math.random().toString(36).slice(2, 6),
-                                name: name || 'Tanpa Nama',
-                                category: categoryRaw,
-                                sn: sn || 'SN-' + Math.floor(Math.random() * 100000),
-                                location,
-                                pic,
-                                status: statusRaw.toLowerCase().includes('rusak') ? 'Rusak' : 'Aktif',
-                                notes,
-                                updatedAt: new Date().toISOString()
-                            });
-                            added++;
-                        }
-                    });
-
-                    addHistory('IMPORT', `Import Excel "${file.name}": ${added} data baru, ${updated} diperbarui.`);
-                    saveAndSync();
-                    showToast(`Import sukses! (${added} baru, ${updated} update)`, 'success');
-                } catch (err) {
-                    console.error(err);
-                    showToast('Gagal membaca file Excel.', 'error');
-                } finally {
-                    event.target.value = '';
-                }
-            };
-            reader.readAsArrayBuffer(file);
         }
 
         function exportToExcel() {
-            const rows = appData.assets.map(a => ({
-                'Nama Barang': a.name,
-                'Kategori': a.category,
-                'Serial Number': a.sn,
-                'Lokasi': a.location || '',
-                'PIC': a.pic || '',
-                'Status': a.status,
-                'Catatan': a.notes || '',
-                'Terakhir Update': formatTime(a.updatedAt)
-            }));
-            const ws = XLSX.utils.json_to_sheet(rows);
+            const ws = XLSX.utils.json_to_sheet(appData.assets);
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
-            const filename = `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`;
-            XLSX.writeFile(wb, filename);
-            addHistory('EXPORT', `Export Excel berhasil: ${filename} (${rows.length} baris).`);
-            saveAndSync();
-            showToast('File Excel berhasil diunduh!', 'success');
+            XLSX.writeFile(wb, `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`);
+            showToast('Export Excel berhasil.', 'success');
         }
 
-        // --- UI UTILITIES ---
-        function togglePasswordVisibility(inputId, btn) {
-            const input = document.getElementById(inputId);
-            const icon = btn.querySelector('i');
-            if (input.type === 'password') {
-                input.type = 'text';
-                icon.className = 'fa-solid fa-eye-slash';
+        function handleExcelImport(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                try {
+                    const data = new Uint8Array(evt.target.result);
+                    const wb = XLSX.read(data, { type: 'array' });
+                    const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+                    rows.forEach((r, i) => {
+                        appData.assets.unshift({
+                            id: String(Date.now() + i),
+                            code: String(r.code || r.Kode || `IMP-${i + 1}`),
+                            name: String(r.name || r.Nama || 'Aset Import'),
+                            category: String(r.category || r.Kategori || 'CPU').toUpperCase(),
+                            location: String(r.location || r.Lokasi || 'Kantor'),
+                            status: String(r.status || r.Status || 'BAIK').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK'
+                        });
+                    });
+                    addHistory('IMPORT', `Import ${rows.length} data aset dari Excel`);
+                    saveLocalData();
+                    renderAll();
+                    showToast(`Berhasil import ${rows.length} data.`, 'success');
+                    pushToGitHub(`Import ${rows.length} assets`, true);
+                } catch {
+                    showToast('Gagal membaca file Excel.', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            e.target.value = '';
+        }
+
+        function renderHistory() {
+            const q = (document.getElementById('history-search').value || '').trim().toLowerCase();
+            const list = document.getElementById('history-list');
+            const items = appData.history.filter(h => !q || `${h.type} ${h.desc} ${h.user} ${h.time}`.toLowerCase().includes(q));
+            list.innerHTML = items.map(h => `
+                <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+                    <div>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold mr-2">${h.type}</span>
+                        <span class="text-slate-800">${h.desc}</span>
+                    </div>
+                    <span class="text-xs text-slate-400">${h.user} • ${h.time}</span>
+                </div>
+            `).join('') || '<p class="text-slate-400 py-6 text-center">Belum ada riwayat.</p>';
+        }
+
+        // USER MANAGEMENT
+        function renderUsersList() {
+            const tbody = document.getElementById('users-tbody');
+            if (!tbody) return;
+            appData.users = normalizeUsersList(appData.users);
+            tbody.innerHTML = appData.users.map(u => `
+                <tr>
+                    <td class="py-2.5 px-4 font-mono text-xs font-semibold">${u.username}</td>
+                    <td class="py-2.5 px-4">${u.name}</td>
+                    <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.role === 'admin' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-700'}">${u.role}</span></td>
+                    <td class="py-2.5 px-4 text-right whitespace-nowrap">
+                        <button onclick="openEditUserModal('${u.username}')" class="text-brand-600 hover:underline text-xs font-semibold mr-3">Reset Pass</button>
+                        ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="text-rose-600 hover:underline text-xs font-semibold">Hapus</button>` : ''}
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function handleRegisterUser(event) {
+            event.preventDefault();
+            if (!isCurrentUserAdmin()) {
+                showToast('Hanya admin yang dapat mendaftarkan user baru.', 'error');
+                return;
+            }
+            const name = (document.getElementById('reg-name').value || '').trim();
+            const username = (document.getElementById('reg-username').value || '').trim().toLowerCase();
+            const password = document.getElementById('reg-password').value || '';
+            const role = document.getElementById('reg-role').value === 'admin' ? 'admin' : 'user';
+
+            if (!username) return showToast('Username wajib diisi.', 'error');
+            if (password.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+
+            appData.users = normalizeUsersList(appData.users);
+            if (appData.users.some(u => u.username === username)) {
+                return showToast(`Username "${username}" sudah terdaftar.`, 'error');
+            }
+
+            appData.users.push({ username, password, role, name: name || username, createdAt: new Date().toISOString() });
+            addHistory('USER', `Mendaftarkan user baru: ${username} (${role})`);
+            saveLocalData();
+            renderUsersList();
+            renderHistory();
+            event.target.reset();
+            showToast(`User "${username}" berhasil didaftarkan.`, 'success');
+            pushToGitHub(`Register user ${username}`, true);
+        }
+
+        function openEditUserModal(username) {
+            document.getElementById('edit-user-target').value = username;
+            document.getElementById('edit-user-label').textContent = username;
+            document.getElementById('edit-user-pass').value = '';
+            document.getElementById('edit-user-modal').classList.remove('hidden');
+        }
+
+        function closeEditUserModal() {
+            document.getElementById('edit-user-modal').classList.add('hidden');
+        }
+
+        function handleSaveEditedUserPass(event) {
+            event.preventDefault();
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat mengubah password.', 'error');
+            const targetUser = document.getElementById('edit-user-target').value;
+            const newPass = document.getElementById('edit-user-pass').value || '';
+            if (newPass.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+
+            const u = appData.users.find(x => x.username === targetUser);
+            if (!u) return showToast('User tidak ditemukan.', 'error');
+            u.password = newPass;
+            if (currentUser && currentUser.username === targetUser) {
+                currentUser.password = newPass;
+                sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            }
+            addHistory('USER', `Admin mereset password user: ${targetUser}`);
+            saveLocalData();
+            closeEditUserModal();
+            renderUsersList();
+            renderHistory();
+            showToast(`Password "${targetUser}" diperbarui.`, 'success');
+            pushToGitHub(`Reset password ${targetUser}`, true);
+        }
+
+        function deleteUser(username) {
+            if (!isCurrentUserAdmin() || username === 'admin') return;
+            appData.users = appData.users.filter(u => u.username !== username);
+            addHistory('USER', `Menghapus user: ${username}`);
+            saveLocalData();
+            renderUsersList();
+            renderHistory();
+            showToast(`User "${username}" dihapus.`, 'info');
+            pushToGitHub(`Delete user ${username}`, true);
+        }
+
+        function handleSaveAuthConfig(event) {
+            event.preventDefault();
+            const newUser = (document.getElementById('set-auth-user').value || '').trim().toLowerCase();
+            const newPass = document.getElementById('set-auth-pass').value || '';
+            if (!newUser) return showToast('Username tidak boleh kosong.', 'error');
+            if (newPass.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+
+            appData.users = normalizeUsersList(appData.users);
+            const idx = appData.users.findIndex(u => u.username === currentUser.username);
+            if (idx === -1) return showToast('Akun tidak ditemukan.', 'error');
+            if (appData.users.some((u, i) => i !== idx && u.username === newUser)) {
+                return showToast(`Username "${newUser}" sudah dipakai.`, 'error');
+            }
+
+            appData.users[idx].username = newUser;
+            appData.users[idx].password = newPass;
+            currentUser = { ...appData.users[idx] };
+            sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+
+            addHistory('AUTH', `Memperbarui kredensial akun: ${newUser}`);
+            saveLocalData();
+            renderUserBadge();
+            renderUsersList();
+            renderHistory();
+            document.getElementById('set-auth-pass').value = '';
+            showToast('Kredensial diperbarui.', 'success');
+            pushToGitHub(`Update auth ${newUser}`, true);
+        }
+
+        // GITHUB AUTO-SYNC
+        function setSyncStatus(mode, text) {
+            const badge = document.getElementById('sync-badge');
+            const dot = document.getElementById('sync-dot');
+            const label = document.getElementById('sync-text');
+            label.textContent = text;
+            badge.className = 'px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition ';
+            if (mode === 'synced') {
+                badge.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+            } else if (mode === 'syncing') {
+                badge.className += 'bg-blue-50 text-blue-700 border-blue-200';
+                dot.className = 'w-2 h-2 rounded-full bg-blue-500 animate-pulse';
+            } else if (mode === 'error') {
+                badge.className += 'bg-rose-50 text-rose-700 border-rose-200';
+                dot.className = 'w-2 h-2 rounded-full bg-rose-500';
             } else {
-                input.type = 'password';
-                icon.className = 'fa-solid fa-eye';
+                badge.className += 'bg-amber-50 text-amber-700 border-amber-200';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-500';
             }
         }
 
-        let confirmCallback = null;
-        function openConfirmModal(title, message, onConfirm) {
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-message').textContent = message;
-            confirmCallback = onConfirm;
-            const okBtn = document.getElementById('confirm-ok-btn');
-            okBtn.onclick = () => {
-                closeConfirmModal();
-                if (typeof confirmCallback === 'function') confirmCallback();
-            };
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
+        function handleSaveGitHubConfig(e) {
+            e.preventDefault();
+            syncConfig.owner = document.getElementById('gh-owner').value.trim();
+            syncConfig.repo = document.getElementById('gh-repo').value.trim();
+            syncConfig.branch = document.getElementById('gh-branch').value.trim() || 'main';
+            syncConfig.path = document.getElementById('gh-path').value.trim() || 'utility_data.json';
+            syncConfig.token = document.getElementById('gh-token').value.trim();
+            syncConfig.sha = '';
+            saveSyncConfig();
+            pullFromGitHub(false);
         }
 
-        function getActionBadge(action) {
-            const map = {
-                'TAMBAH': { cls: 'bg-blue-100 text-blue-700' },
-                'EDIT': { cls: 'bg-indigo-100 text-indigo-700' },
-                'RUSAK': { cls: 'bg-amber-100 text-amber-700' },
-                'NORMAL': { cls: 'bg-emerald-100 text-emerald-700' },
-                'MUSNAH': { cls: 'bg-purple-100 text-purple-700' },
-                'HAPUS': { cls: 'bg-red-100 text-red-700' },
-                'IMPORT': { cls: 'bg-emerald-100 text-emerald-800' },
-                'EXPORT': { cls: 'bg-amber-100 text-amber-800' },
-                'SYNC': { cls: 'bg-cyan-100 text-cyan-800' },
-                'LOGIN': { cls: 'bg-slate-200 text-slate-700' },
-                'USER': { cls: 'bg-emerald-100 text-emerald-800' }
-            };
-            return map[action] || { cls: 'bg-slate-200 text-slate-700' };
+        function base64EncodeUtf8(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+            return btoa(binary);
         }
 
-        function closeConfirmModal() {
-            const modal = document.getElementById('confirm-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
+        function base64DecodeUtf8(base64) {
+            const clean = (base64 || '').replace(/\n/g, '');
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            return new TextDecoder().decode(bytes);
         }
 
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-red-600 text-white',
-                info: 'bg-slate-800 text-white'
-            };
-            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${escapeHtml(message)}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s';
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function escapeHtml(text) {
-            if (!text) return '';
-            return String(text).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-        }
-
-        function formatTime(iso) {
-            if (!iso) return '-';
+        async function pullFromGitHub(silent = false) {
+            const cfg = syncConfig;
+            if (!cfg.owner || !cfg.repo || !cfg.token) {
+                setSyncStatus('local', 'Local Mode');
+                return false;
+            }
+            setSyncStatus('syncing', 'Syncing...');
             try {
-                return new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-            } catch {
-                return iso;
+                const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodeURIComponent(cfg.path)}?ref=${encodeURIComponent(cfg.branch || 'main')}`;
+                const res = await fetch(url, {
+                    headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                });
+                if (res.status === 404) {
+                    cfg.sha = '';
+                    saveSyncConfig();
+                    return await pushToGitHub('Init Utility Support database', silent);
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const json = await res.json();
+                cfg.sha = json.sha || '';
+                saveSyncConfig();
+
+                const remote = JSON.parse(base64DecodeUtf8(json.content || ''));
+                const localUsers = normalizeUsersList(appData.users);
+                const remoteUsers = Array.isArray(remote.users) && remote.users.length > 0 ? normalizeUsersList(remote.users) : localUsers;
+
+                appData = {
+                    assets: Array.isArray(remote.assets) ? remote.assets : appData.assets,
+                    musnah: Array.isArray(remote.musnah) ? remote.musnah : appData.musnah,
+                    history: Array.isArray(remote.history) ? remote.history : appData.history,
+                    users: remoteUsers
+                };
+                saveLocalData();
+                renderAll();
+                setSyncStatus('synced', 'Synced');
+                if (!silent) showToast('Data ditarik dari GitHub.', 'success');
+                return true;
+            } catch (err) {
+                setSyncStatus('error', 'Sync Error');
+                if (!silent) showToast(`Gagal pull GitHub: ${err.message}`, 'error');
+                return false;
             }
         }
+
+        async function pushToGitHub(message = 'Update Utility Support data', silent = false) {
+            const cfg = syncConfig;
+            if (!cfg.owner || !cfg.repo || !cfg.token) {
+                setSyncStatus('local', 'Local Mode');
+                return false;
+            }
+            setSyncStatus('syncing', 'Syncing...');
+            try {
+                const payload = {
+                    updatedAt: new Date().toISOString(),
+                    updatedBy: currentUser?.username || 'system',
+                    assets: appData.assets,
+                    musnah: appData.musnah,
+                    history: appData.history,
+                    users: normalizeUsersList(appData.users)
+                };
+                const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodeURIComponent(cfg.path)}`;
+                if (!cfg.sha) {
+                    const check = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch || 'main')}`, {
+                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    });
+                    if (check.ok) {
+                        const j = await check.json();
+                        cfg.sha = j.sha || '';
+                    }
+                }
+                const body = { message, content: base64EncodeUtf8(JSON.stringify(payload, null, 2)), branch: cfg.branch || 'main' };
+                if (cfg.sha) body.sha = cfg.sha;
+
+                const res = await fetch(apiUrl, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${cfg.token}`,
+                        'Accept': 'application/vnd.github+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+                if (res.status === 409) {
+                    cfg.sha = '';
+                    saveSyncConfig();
+                    return await pullFromGitHub(silent);
+                }
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const result = await res.json();
+                cfg.sha = result.content?.sha || cfg.sha;
+                saveSyncConfig();
+                setSyncStatus('synced', 'Synced');
+                if (!silent) showToast('Auto-sync ke GitHub berhasil.', 'success');
+                return true;
+            } catch (err) {
+                setSyncStatus('error', 'Sync Error');
+                if (!silent) showToast(`Gagal sync GitHub: ${err.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Init session
+        (function init() {
+            try {
+                const savedSession = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+                if (savedSession && savedSession.username) {
+                    currentUser = savedSession;
+                    enterApp();
+                    pullFromGitHub(true);
+                }
+            } catch {}
+        })();
     </script>
 </body>
 </html>

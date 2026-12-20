@@ -1,0 +1,2028 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0066cc">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <title>Utility Support - Kantor Inventory & Sync</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SheetJS (XLSX) for Import/Export Excel -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#0062cc',
+                            700: '#004ea3',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f6fa;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for clean horizontal scroll on mobile */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth fade animation */
+        .fade-in {
+            animation: fadeIn 0.25s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        /* Android-like safe bottom padding for mobile nav */
+        .pb-safe {
+            padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 5rem);
+        }
+        @media (min-width: 768px) {
+            .pb-safe {
+                padding-bottom: 2rem;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-blue-700 via-brand-600 to-indigo-800 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md p-6 sm:p-8 fade-in">
+            <div class="text-center mb-8">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-brand-600 text-white shadow-lg shadow-blue-500/30 mb-4">
+                    <i class="fa-solid fa-toolbox text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold text-slate-900 tracking-tight">Utility Support</h1>
+                <p class="text-sm text-slate-500 mt-1">Sistem Rekap & Inventaris Utilitas Kantor</p>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-user"></i>
+                        </span>
+                        <input type="text" id="login-username" required autocomplete="username"
+                            placeholder="Masukkan username"
+                            class="w-full pl-10 pr-4 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Password</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-lock"></i>
+                        </span>
+                        <input type="password" id="login-password" required autocomplete="current-password"
+                            placeholder="Masukkan password"
+                            class="w-full pl-10 pr-10 py-3 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm">
+                        <button type="button" onclick="togglePasswordVisibility('login-password', this)"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="login-error" class="hidden text-xs font-medium text-red-600 bg-red-50 border border-red-200 rounded-xl p-3 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Username atau password salah!</span>
+                </div>
+
+                <button type="submit"
+                    class="w-full py-3.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2 mt-2">
+                    <i class="fa-solid fa-right-to-bracket"></i>
+                    <span>Masuk Aplikasi</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-100 text-center">
+                <p class="text-xs text-slate-400">Default login: <span class="font-semibold text-slate-600">admin</span> / <span class="font-semibold text-slate-600">admin123</span></p>
+                <p class="text-[11px] text-slate-400 mt-1"><i class="fa-brands fa-github mr-1"></i>GitHub Database Auto-Sync Ready</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MAIN APP SHELL ==================== -->
+    <div id="app-container" class="hidden flex-1 flex flex-col">
+
+        <!-- TOP APP HEADER -->
+        <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200 shadow-sm">
+            <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
+                <!-- App Brand -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20">
+                        <i class="fa-solid fa-toolbox text-lg"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">Utility Support</h1>
+                        <p class="text-[11px] text-slate-500 font-medium hidden sm:block">Manajemen & Rekap Utilitas Kantor</p>
+                    </div>
+                </div>
+
+                <!-- Desktop Navigation Tabs -->
+                <nav class="hidden md:flex items-center bg-slate-100 p-1 rounded-xl gap-1">
+                    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-chart-pie"></i> Ringkasan
+                    </button>
+                    <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-boxes-stacked"></i> Inventory
+                    </button>
+                    <button onclick="switchTab('history')" data-tab="history" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-clock-rotate-left"></i> Riwayat
+                    </button>
+                    <button onclick="switchTab('settings')" data-tab="settings" class="nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2">
+                        <i class="fa-solid fa-gear"></i> Setting
+                    </button>
+                </nav>
+
+                <!-- Sync Status Pill & User -->
+                <div class="flex items-center gap-2">
+                    <div id="header-user-badge" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        <i class="fa-solid fa-circle-user text-brand-600"></i>
+                        <span id="header-user-name">Admin</span>
+                        <span id="header-user-role" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700">ADMIN</span>
+                    </div>
+                    <button onclick="manualForceSync()" id="sync-status-btn" title="Klik untuk sinkronisasi manual"
+                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer bg-amber-50 text-amber-700 border-amber-200">
+                        <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                        <span id="sync-text">Local Mode</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!-- MAIN CONTENT AREA -->
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 pb-safe">
+
+            <!-- ==================== TAB 1: RINGKASAN (DASHBOARD) ==================== -->
+            <section id="tab-dashboard" class="tab-content space-y-5 fade-in">
+                <!-- Greeting / Banner -->
+                <div class="bg-gradient-to-r from-brand-600 to-indigo-600 rounded-2xl p-5 sm:p-6 text-white shadow-lg shadow-blue-600/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <p class="text-blue-100 text-xs font-medium uppercase tracking-wider">Dashboard Ringkasan</p>
+                        <h2 class="text-xl sm:text-2xl font-bold mt-1">Rekap Utilitas Kantor</h2>
+                        <p class="text-blue-100 text-sm mt-1">Pantau status aset, kategori perangkat, dan riwayat perubahan secara real-time.</p>
+                    </div>
+                    <button onclick="switchTab('inventory'); openAssetModal();"
+                        class="inline-flex items-center justify-center gap-2 bg-white text-brand-700 hover:bg-blue-50 font-semibold px-4 py-2.5 rounded-xl shadow-sm transition text-sm shrink-0">
+                        <i class="fa-solid fa-plus"></i> Tambah Data
+                    </button>
+                </div>
+
+                <!-- Summary Metric Cards -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Total Aset</p>
+                            <h3 id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Aktif terdata</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-blue-50 text-brand-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Aktif / Normal</p>
+                            <h3 id="stat-normal" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Siap pakai</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-circle-check"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Rusak</p>
+                            <h3 id="stat-rusak" class="text-2xl sm:text-3xl font-extrabold text-red-600 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Perlu perbaikan</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-triangle-exclamation"></i>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 border border-slate-200 shadow-sm flex items-center justify-between">
+                        <div>
+                            <p class="text-xs font-semibold text-slate-500 uppercase tracking-wide">Dimusnahkan</p>
+                            <h3 id="stat-musnah" class="text-2xl sm:text-3xl font-extrabold text-purple-600 mt-1">0</h3>
+                            <p class="text-[11px] text-slate-400 mt-1">Arsip musnah</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center text-lg">
+                            <i class="fa-solid fa-box-archive"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Distribution Chart & Recent Activity -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 sm:gap-5">
+                    <!-- Category Distribution -->
+                    <div class="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-simple text-brand-600"></i>
+                                Distribusi Kategori Aset
+                            </h3>
+                            <span id="dashboard-cat-total" class="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">0 kategori</span>
+                        </div>
+                        <div id="category-chart-container" class="space-y-3 max-h-96 overflow-y-auto pr-1">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-bolt text-amber-500"></i>
+                                Aktivitas Terbaru
+                            </h3>
+                            <button onclick="switchTab('history')" class="text-xs font-semibold text-brand-600 hover:underline">Lihat semua</button>
+                        </div>
+                        <div id="recent-activity-list" class="space-y-3">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 2: INVENTORY (DATA UTILITAS) ==================== -->
+            <section id="tab-inventory" class="tab-content hidden space-y-4 fade-in">
+
+                <!-- Filter Kategori Aset Card (Matches Image 1 Style) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+                    <div class="flex items-center justify-between mb-3.5">
+                        <h2 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-2">
+                            <i class="fa-solid fa-filter text-brand-600"></i>
+                            Filter Kategori Aset
+                        </h2>
+                        <div class="text-xs sm:text-sm font-medium text-slate-600 flex items-center gap-1.5">
+                            <i class="fa-solid fa-chart-pie text-brand-600"></i>
+                            <span>Total: <strong id="filter-total-count" class="text-slate-900">0</strong> aset</span>
+                        </div>
+                    </div>
+
+                    <!-- Category Pill Badges Container -->
+                    <div class="bg-slate-50/70 border border-slate-100 rounded-2xl p-2.5 sm:p-3">
+                        <div id="category-filter-pills" class="flex flex-wrap gap-2">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons Bar (Matches Image 2 Style) + Search Bar -->
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                    <!-- Colored Action Buttons -->
+                    <div class="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                        <button onclick="openAssetModal()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-blue-600/20 transition">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Tambah Manual</span>
+                        </button>
+
+                        <button onclick="document.getElementById('excel-import-input').click()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-emerald-600/20 transition">
+                            <i class="fa-solid fa-file-import"></i>
+                            <span>Import Excel</span>
+                        </button>
+                        <input type="file" id="excel-import-input" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleExcelImport(event)">
+
+                        <button onclick="exportToExcel()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-amber-500/20 transition">
+                            <i class="fa-solid fa-file-export"></i>
+                            <span>Export Excel</span>
+                        </button>
+
+                        <button onclick="openMusnahModal()"
+                            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 active:scale-[0.98] text-white font-semibold text-xs sm:text-sm shadow-sm shadow-purple-600/20 transition">
+                            <i class="fa-solid fa-box-archive"></i>
+                            <span>History Musnah (<span id="btn-musnah-count">0</span>)</span>
+                        </button>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="relative w-full lg:w-80">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="inventory-search" oninput="renderInventory()"
+                            placeholder="Cari nama, SN, lokasi, PIC..."
+                            class="w-full pl-10 pr-9 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-100 outline-none transition text-sm shadow-sm">
+                        <button onclick="document.getElementById('inventory-search').value=''; renderInventory();"
+                            class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
+                            <i class="fa-solid fa-xmark text-xs"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Data List / Table -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                                    <th class="px-4 py-3.5">Aset / Perangkat</th>
+                                    <th class="px-4 py-3.5">Kategori</th>
+                                    <th class="px-4 py-3.5">Kode / SN</th>
+                                    <th class="px-4 py-3.5">Lokasi & PIC</th>
+                                    <th class="px-4 py-3.5">Status</th>
+                                    <th class="px-4 py-3.5 text-right">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+                                <!-- Rendered dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Empty State -->
+                    <div id="inventory-empty-state" class="hidden py-12 px-4 text-center">
+                        <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-slate-100 text-slate-400 mb-3">
+                            <i class="fa-solid fa-box-open text-2xl"></i>
+                        </div>
+                        <h4 class="font-bold text-slate-700">Tidak ada data ditemukan</h4>
+                        <p class="text-xs text-slate-500 mt-1">Coba ubah kata kunci pencarian atau filter kategori di atas.</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 3: RIWAYAT (TRACKING UTILITY) ==================== -->
+            <section id="tab-history" class="tab-content hidden space-y-4 fade-in">
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-clock-rotate-left text-brand-600"></i>
+                                Riwayat & Tracking Utility
+                            </h2>
+                            <p class="text-xs text-slate-500 mt-0.5">Rekam jejak seluruh perubahan data, status, import, dan sinkronisasi.</p>
+                        </div>
+
+                        <div class="flex items-center gap-2 w-full sm:w-auto">
+                            <div class="relative flex-1 sm:w-64">
+                                <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                                </span>
+                                <input type="text" id="history-search" oninput="renderHistory()"
+                                    placeholder="Cari riwayat..."
+                                    class="w-full pl-8 pr-3 py-2 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <button onclick="clearHistoryLog()" title="Hapus Log Lama"
+                                class="px-3 py-2 rounded-xl border border-red-200 text-red-600 hover:bg-red-50 text-xs font-semibold shrink-0 transition">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="history-timeline" class="space-y-3">
+                        <!-- Rendered dynamically -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- ==================== TAB 4: SETTING ==================== -->
+            <section id="tab-settings" class="tab-content hidden space-y-5 fade-in max-w-3xl mx-auto">
+
+                <!-- GitHub Database Config Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center gap-3 mb-5 pb-4 border-b border-slate-100">
+                        <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-xl">
+                            <i class="fa-brands fa-github"></i>
+                        </div>
+                        <div>
+                            <h2 class="text-base font-bold text-slate-900">Koneksi Database GitHub</h2>
+                            <p class="text-xs text-slate-500">Auto-sync otomatis ke file JSON di repository GitHub Anda.</p>
+                        </div>
+                    </div>
+
+                    <form id="github-settings-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub Username / Git ID</label>
+                                <input type="text" id="set-gh-user" placeholder="contoh: bagusgalram-hash"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Repository</label>
+                                <input type="text" id="set-gh-repo" placeholder="contoh: utility-support-db"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
+                                <input type="text" id="set-gh-branch" placeholder="main"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Path File JSON</label>
+                                <input type="text" id="set-gh-path" placeholder="utility_data.json"
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
+                            <div class="relative">
+                                <input type="password" id="set-gh-token" placeholder="ghp_xxxxxxxxxxxxxxxxxxxx"
+                                    class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm font-mono">
+                                <button type="button" onclick="togglePasswordVisibility('set-gh-token', this)"
+                                    class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                            </div>
+                            <p class="text-[11px] text-slate-400 mt-1">Token tersimpan lokal di browser/HP Anda. Pastikan memiliki izin <strong>repo</strong> (Contents Read & Write).</p>
+                        </div>
+
+                        <div class="flex flex-wrap gap-2.5 pt-2">
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
+                                <i class="fa-solid fa-floppy-disk"></i> Simpan & Tes Koneksi
+                            </button>
+                            <button type="button" onclick="pullFromGitHub(true)"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-white font-semibold text-sm shadow-sm transition">
+                                <i class="fa-solid fa-cloud-arrow-down"></i> Pull / Force Sync dari GitHub
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Admin-Only: Manajemen User Card -->
+                <div id="admin-user-management-card" class="hidden bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-users-gear"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Manajemen User (Admin)</h2>
+                                <p class="text-xs text-slate-500">Daftarkan, ubah password, atau hapus akun pengguna lain.</p>
+                            </div>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Admin Only
+                        </span>
+                    </div>
+
+                    <!-- Form Pendaftaran User Baru -->
+                    <form id="register-user-form" class="bg-slate-50 border border-slate-200/80 rounded-2xl p-4 mb-5 space-y-3">
+                        <h3 class="text-xs font-bold text-slate-700 uppercase tracking-wider flex items-center gap-1.5">
+                            <i class="fa-solid fa-user-plus text-emerald-600"></i> Daftarkan User Baru
+                        </h3>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Username *</label>
+                                <input type="text" id="reg-username" required placeholder="contoh: budi"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Nama Lengkap *</label>
+                                <input type="text" id="reg-fullname" required placeholder="contoh: Budi Santoso"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Password *</label>
+                                <div class="relative">
+                                    <input type="password" id="reg-password" required placeholder="Minimal 4 karakter"
+                                        class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                                    <button type="button" onclick="togglePasswordVisibility('reg-password', this)"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600">
+                                        <i class="fa-solid fa-eye text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-600 mb-1">Role / Hak Akses</label>
+                                <select id="reg-role"
+                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                                    <option value="user">User (Staff Biasa)</option>
+                                    <option value="admin">Admin (Penuh)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pt-1 flex justify-end">
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-xs sm:text-sm shadow-sm transition">
+                                <i class="fa-solid fa-user-plus"></i> Tambah User
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- Daftar User Terdaftar -->
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-3">
+                            Daftar User Terdaftar (<span id="registered-users-count">0</span>)
+                        </h3>
+                        <div id="registered-users-list" class="space-y-2.5">
+                            <!-- Rendered dynamically -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Account Login Config Card (Personal Password Change) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+                    <div class="flex items-center justify-between mb-5 pb-4 border-b border-slate-100">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-lg">
+                                <i class="fa-solid fa-shield-halved"></i>
+                            </div>
+                            <div>
+                                <h2 class="text-base font-bold text-slate-900">Akun & Keamanan Saya</h2>
+                                <p class="text-xs text-slate-500">Ubah password akun yang sedang Anda gunakan.</p>
+                            </div>
+                        </div>
+                        <div id="setting-current-user-badge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+                            -
+                        </div>
+                    </div>
+
+                    <form id="auth-settings-form" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Username Saya</label>
+                                <input type="text" id="set-auth-user" readonly
+                                    class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-100 text-slate-500 outline-none text-sm cursor-not-allowed">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
+                                <div class="relative">
+                                    <input type="password" id="set-auth-pass" required placeholder="Masukkan password baru"
+                                        class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-brand-600 outline-none text-sm">
+                                    <button type="button" onclick="togglePasswordVisibility('set-auth-pass', this)"
+                                        class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                                        <i class="fa-solid fa-eye"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2">
+                            <button type="submit"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition">
+                                <i class="fa-solid fa-key"></i> Update Password
+                            </button>
+
+                            <button type="button" onclick="logoutApp()"
+                                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-semibold text-sm transition">
+                                <i class="fa-solid fa-right-from-bracket"></i> Logout
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+            </section>
+        </main>
+
+        <!-- MOBILE BOTTOM NAVIGATION BAR (Android Style) -->
+        <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.05)] px-2 pb-1">
+            <div class="grid grid-cols-4 h-16">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
+                    <i class="fa-solid fa-chart-pie text-lg"></i>
+                    <span class="text-[11px] font-semibold">Ringkasan</span>
+                </button>
+                <button onclick="switchTab('inventory')" data-tab="inventory" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
+                    <i class="fa-solid fa-boxes-stacked text-lg"></i>
+                    <span class="text-[11px] font-semibold">Inventory</span>
+                </button>
+                <button onclick="switchTab('history')" data-tab="history" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
+                    <i class="fa-solid fa-clock-rotate-left text-lg"></i>
+                    <span class="text-[11px] font-semibold">Riwayat</span>
+                </button>
+                <button onclick="switchTab('settings')" data-tab="settings" class="nav-tab-mobile flex flex-col items-center justify-center gap-1 transition">
+                    <i class="fa-solid fa-gear text-lg"></i>
+                    <span class="text-[11px] font-semibold">Setting</span>
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <!-- ==================== MODAL: TAMBAH / EDIT ASET ==================== -->
+    <div id="asset-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="asset-modal-title" class="text-lg font-bold text-slate-900">Tambah Utilitas Baru</h3>
+                <button onclick="closeAssetModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <form id="asset-form" class="p-6 space-y-4 overflow-y-auto">
+                <input type="hidden" id="asset-id">
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang / Perangkat *</label>
+                    <input type="text" id="asset-name" required placeholder="Contoh: PC Dell Optiplex 7090"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori *</label>
+                        <select id="asset-category" required
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                            <!-- Filled dynamically -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode / Serial Number *</label>
+                        <input type="text" id="asset-sn" required placeholder="SN-XXXX-001"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm font-mono">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi / Divisi</label>
+                        <input type="text" id="asset-location" placeholder="Contoh: Gudang Utama Lt.1"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">User / PIC</label>
+                        <input type="text" id="asset-pic" placeholder="Contoh: Budi Santoso"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Status Kondisi</label>
+                    <select id="asset-status"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white focus:border-brand-600 outline-none text-sm">
+                        <option value="Aktif">Aktif / Normal</option>
+                        <option value="Rusak">Rusak</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan Tambahan</label>
+                    <textarea id="asset-notes" rows="2" placeholder="Keterangan spesifikasi, kondisi fisik, dll..."
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm"></textarea>
+                </div>
+
+                <div class="pt-2 flex justify-end gap-2">
+                    <button type="button" onclick="closeAssetModal()"
+                        class="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                        Batal
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm shadow-sm transition">
+                        Simpan Data
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: HISTORY MUSNAH ==================== -->
+    <div id="musnah-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl shadow-2xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
+            <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-purple-50">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center">
+                        <i class="fa-solid fa-box-archive"></i>
+                    </div>
+                    <div>
+                        <h3 class="text-base font-bold text-slate-900">History Aset Musnah</h3>
+                        <p class="text-xs text-purple-700">Daftar perangkat yang telah dimusnahkan / diarsipkan</p>
+                    </div>
+                </div>
+                <button onclick="closeMusnahModal()" class="w-8 h-8 rounded-full bg-white hover:bg-purple-100 text-slate-500 flex items-center justify-center transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div id="musnah-list-container" class="p-4 sm:p-6 overflow-y-auto space-y-3 flex-1">
+                <!-- Rendered dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CUSTOM CONFIRM MODAL (No window.confirm) ==================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in text-center">
+            <div id="confirm-icon" class="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center text-xl mx-auto mb-3">
+                <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <h3 id="confirm-title" class="text-base font-bold text-slate-900">Konfirmasi</h3>
+            <p id="confirm-message" class="text-sm text-slate-500 mt-1 mb-5">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex gap-2 justify-center">
+                <button onclick="closeConfirmModal()" class="flex-1 px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">Batal</button>
+                <button id="confirm-ok-btn" class="flex-1 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-sm transition">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: EDIT PASSWORD USER (ADMIN) ==================== -->
+    <div id="edit-user-pass-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-base font-bold text-slate-900">Reset Password User</h3>
+                <button onclick="closeEditUserPassModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <form id="edit-user-pass-form" class="space-y-4">
+                <input type="hidden" id="edit-target-username">
+                <p class="text-xs text-slate-500">Ubah password untuk akun: <strong id="edit-target-label" class="text-slate-800"></strong></p>
+                <div class="relative">
+                    <input type="password" id="edit-target-newpass" required placeholder="Password baru"
+                        class="w-full pl-3.5 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                    <button type="button" onclick="togglePasswordVisibility('edit-target-newpass', this)"
+                        class="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-400 hover:text-slate-600">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
+                </div>
+                <div class="flex gap-2 justify-end pt-1">
+                    <button type="button" onclick="closeEditUserPassModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold text-xs">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== APPLICATION LOGIC ==================== -->
+    <script>
+        // --- CATEGORIES DEFINITION (Matches Image 1) ---
+        const CATEGORIES = [
+            { id: 'SEMUA', label: 'SEMUA', icon: 'fa-layer-group' },
+            { id: 'CPU', label: 'CPU', icon: 'fa-microchip' },
+            { id: 'HANDHELD', label: 'HANDHELD', icon: 'fa-mobile-screen' },
+            { id: 'LCD MONITOR', label: 'LCD MONITOR', icon: 'fa-desktop' },
+            { id: 'PRINTER BARCODE', label: 'PRINTER BARCODE', icon: 'fa-barcode' },
+            { id: 'PRINTER DOC', label: 'PRINTER DOC', icon: 'fa-print' },
+            { id: 'PRINTER THERMAL', label: 'PRINTER THERMAL', icon: 'fa-receipt' },
+            { id: 'MONITOR FORKLIFT', label: 'MONITOR FORKLIFT', icon: 'fa-truck-ramp-box' },
+            { id: 'UPS', label: 'UPS', icon: 'fa-bolt' },
+            { id: 'LQLX', label: 'LQLX', icon: 'fa-print' },
+            { id: 'AP ROUTER', label: 'AP ROUTER', icon: 'fa-wifi' },
+            { id: 'GUN SCANNER', label: 'GUN SCANNER', icon: 'fa-crosshairs' },
+            { id: 'SCANNER', label: 'SCANNER', icon: 'fa-qrcode' },
+            { id: 'HT', label: 'HT', icon: 'fa-walkie-talkie' },
+            { id: 'SWITCH', label: 'SWITCH', icon: 'fa-network-wired' },
+            { id: 'RUSAK', label: 'RUSAK', icon: 'fa-triangle-exclamation' }
+        ];
+
+        // --- STORAGE KEYS ---
+        const STORAGE_KEYS = {
+            DATA: 'utility_support_data_v1',
+            AUTH: 'utility_support_auth_v1',
+            USERS: 'utility_support_users_v1',
+            SESSION: 'utility_support_session_active',
+            SESSION_USER: 'utility_support_session_user',
+            GH_CONFIG: 'utility_support_gh_config_v1'
+        };
+
+        const DEFAULT_USERS = [
+            { username: 'admin', fullName: 'Administrator', pass: 'admin123', role: 'admin', createdAt: new Date().toISOString() }
+        ];
+
+        // --- DEFAULT DUMMY DATA ---
+        const DEFAULT_DATA = {
+            assets: [
+                { id: 'ast-1', name: 'PC Dell OptiPlex 7090', category: 'CPU', sn: 'DL-OPT-202401', location: 'Ruang Admin Lt.1', pic: 'Andi Wijaya', status: 'Aktif', notes: 'RAM 16GB SSD 512GB', updatedAt: new Date().toISOString() },
+                { id: 'ast-2', name: 'Zebra TC21 Handheld', category: 'HANDHELD', sn: 'ZBR-TC21-009', location: 'Gudang Inbound', pic: 'Rudi Hartono', status: 'Aktif', notes: 'Kondisi baterai 90%', updatedAt: new Date().toISOString() },
+                { id: 'ast-3', name: 'Monitor Samsung 24" IPS', category: 'LCD MONITOR', sn: 'SM-MON-8821', location: 'Ruang Keuangan', pic: 'Siti Rahma', status: 'Aktif', notes: 'Tampilan jernih', updatedAt: new Date().toISOString() },
+                { id: 'ast-4', name: 'Printer Zebra ZT230', category: 'PRINTER BARCODE', sn: 'ZBR-ZT230-44', location: 'Area Packing 2', pic: 'Budi Santoso', status: 'Aktif', notes: 'Baru ganti printhead', updatedAt: new Date().toISOString() },
+                { id: 'ast-5', name: 'Epson L3210 EcoTank', category: 'PRINTER DOC', sn: 'EPS-L3210-12', location: 'Ruang HRD', pic: 'Dewi Lestari', status: 'Aktif', notes: 'Tinta penuh', updatedAt: new Date().toISOString() },
+                { id: 'ast-6', name: 'Epson TM-T82X Thermal', category: 'PRINTER THERMAL', sn: 'EPS-TM82-05', location: 'Kasir / Dispatch', pic: 'Agus Setiawan', status: 'Rusak', notes: 'Auto-cutter macet', updatedAt: new Date().toISOString() },
+                { id: 'ast-7', name: 'Forklift Terminal VMT', category: 'MONITOR FORKLIFT', sn: 'VMT-FL-003', location: 'Forklift #03', pic: 'Hendra', status: 'Aktif', notes: 'Touchscreen responsif', updatedAt: new Date().toISOString() },
+                { id: 'ast-8', name: 'UPS APC Back-UPS 1200VA', category: 'UPS', sn: 'APC-1200-018', location: 'Ruang Server', pic: 'IT Support', status: 'Aktif', notes: 'Backup daya stabil', updatedAt: new Date().toISOString() },
+                { id: 'ast-9', name: 'Epson LX-310 Dot Matrix', category: 'LQLX', sn: 'EPS-LX310-07', location: 'Loket Surat Jalan', pic: 'Rina', status: 'Aktif', notes: 'Ribbon baru', updatedAt: new Date().toISOString() },
+                { id: 'ast-10', name: 'TP-Link Deco X60 AP', category: 'AP ROUTER', sn: 'TPL-X60-022', location: 'Gudang Blok B', pic: 'IT Support', status: 'Aktif', notes: 'Sinyal optimal', updatedAt: new Date().toISOString() },
+                { id: 'ast-11', name: 'Honeywell Voyager 1472g', category: 'GUN SCANNER', sn: 'HNY-1472-011', location: 'Area Scanning Outbound', pic: 'Tono', status: 'Rusak', notes: 'Sensor tidak terbaca', updatedAt: new Date().toISOString() },
+                { id: 'ast-12', name: 'Scanner Canon DR-C225', category: 'SCANNER', sn: 'CN-DRC-004', location: 'Ruang Arsip', pic: 'Lina', status: 'Aktif', notes: 'Normal', updatedAt: new Date().toISOString() },
+                { id: 'ast-13', name: 'HT Baofeng UV-5R', category: 'HT', sn: 'BF-UV5R-019', location: 'Pos Security', pic: 'Danang', status: 'Aktif', notes: 'Lengkap dengan charger', updatedAt: new Date().toISOString() },
+                { id: 'ast-14', name: 'Cisco Catalyst 24-Port', category: 'SWITCH', sn: 'CSC-2960-002', location: 'Rack Server Utama', pic: 'IT Support', status: 'Aktif', notes: 'Port 1-24 aktif', updatedAt: new Date().toISOString() }
+            ],
+            musnah: [
+                { id: 'msn-1', name: 'PC Rakitan Dual Core', category: 'CPU', sn: 'OLD-PC-201601', location: 'Gudang Belakang', pic: 'IT Support', status: 'Dimusnahkan', notes: 'Motherboard mati total', disposedAt: '2026-11-10T08:30:00.000Z' },
+                { id: 'msn-2', name: 'UPS ICA 600VA', category: 'UPS', sn: 'ICA-600-004', location: 'Admin Lama', pic: 'IT Support', status: 'Dimusnahkan', notes: 'Aki bocor', disposedAt: '2026-12-01T14:15:00.000Z' }
+            ],
+            history: [
+                { id: 'log-1', timestamp: new Date().toISOString(), action: 'SYSTEM', detail: 'Inisialisasi database lokal Utility Support dengan data contoh.' }
+            ],
+            users: JSON.parse(JSON.stringify(DEFAULT_USERS))
+        };
+
+        // --- GLOBAL STATE ---
+        let appData = { assets: [], musnah: [], history: [], users: [] };
+        let currentCategory = 'SEMUA';
+        let currentTab = 'dashboard';
+        let currentUser = null; // { username, fullName, role }
+        let ghSha = null; // Stores GitHub file SHA for updates
+
+        // --- INITIALIZATION ---
+        document.addEventListener('DOMContentLoaded', () => {
+            populateCategorySelect();
+            loadLocalData();
+            loadGitHubConfig();
+            checkSession();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('login-form').addEventListener('submit', handleLogin);
+            document.getElementById('asset-form').addEventListener('submit', handleSaveAsset);
+            document.getElementById('github-settings-form').addEventListener('submit', handleSaveGitHubConfig);
+            document.getElementById('auth-settings-form').addEventListener('submit', handleSaveAuthConfig);
+            document.getElementById('register-user-form').addEventListener('submit', handleRegisterUser);
+            document.getElementById('edit-user-pass-form').addEventListener('submit', handleSaveEditedUserPass);
+        }
+
+        function populateCategorySelect() {
+            const select = document.getElementById('asset-category');
+            select.innerHTML = CATEGORIES
+                .filter(c => c.id !== 'SEMUA' && c.id !== 'RUSAK')
+                .map(c => `<option value="${c.id}">${c.label}</option>`)
+                .join('');
+        }
+
+        // --- AUTHENTICATION & SESSION ---
+        function getAuthConfig() {
+            const saved = localStorage.getItem(STORAGE_KEYS.AUTH);
+            if (saved) return JSON.parse(saved);
+            return { user: 'admin', pass: 'admin123' };
+        }
+
+        function loadAuthConfig() {
+            const auth = getAuthConfig();
+            document.getElementById('set-auth-user').value = auth.user;
+            document.getElementById('set-auth-pass').value = auth.pass;
+        }
+
+        function checkSession() {
+            const isLoggedIn = sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
+            if (isLoggedIn) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                switchTab('dashboard');
+                renderAll();
+                // Try silent pull if GitHub configured
+                const gh = getGitHubConfig();
+                if (gh.token && gh.repo && gh.user) {
+                    pullFromGitHub(false);
+                } else {
+                    setSyncStatus('local', 'Local Mode');
+                }
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-container').classList.add('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value;
+            const auth = getAuthConfig();
+
+            if (u === auth.user && p === auth.pass) {
+                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+                document.getElementById('login-error').classList.add('hidden');
+                addHistory('LOGIN', `Pengguna "${u}" berhasil masuk ke aplikasi.`);
+                saveLocalData();
+                checkSession();
+                showToast('Selamat datang kembali, ' + u + '!', 'success');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logoutApp() {
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+            document.getElementById('login-password').value = '';
+            checkSession();
+            showToast('Anda telah keluar dari aplikasi.', 'info');
+        }
+
+        function handleSaveAuthConfig(e) {
+            e.preventDefault();
+            const user = document.getElementById('set-auth-user').value.trim();
+            const pass = document.getElementById('set-auth-pass').value;
+            if (!user || !pass) return;
+            localStorage.setItem(STORAGE_KEYS.AUTH, JSON.stringify({ user, pass }));
+            addHistory('SETTING', `Kredensial login aplikasi diperbarui.`);
+            saveAndSync();
+            showToast('Username & Password berhasil diperbarui!', 'success');
+        }
+
+        // --- GITHUB CONFIG & AUTO-SYNC ---
+        function getGitHubConfig() {
+            const saved = localStorage.getItem(STORAGE_KEYS.GH_CONFIG);
+            if (saved) return JSON.parse(saved);
+            return {
+                user: 'bagusgalram-hash',
+                repo: '',
+                branch: 'main',
+                path: 'utility_data.json',
+                token: ''
+            };
+        }
+
+        function loadGitHubConfig() {
+            const gh = getGitHubConfig();
+            document.getElementById('set-gh-user').value = gh.user || 'bagusgalram-hash';
+            document.getElementById('set-gh-repo').value = gh.repo || '';
+            document.getElementById('set-gh-branch').value = gh.branch || 'main';
+            document.getElementById('set-gh-path').value = gh.path || 'utility_data.json';
+            document.getElementById('set-gh-token').value = gh.token || '';
+        }
+
+        async function handleSaveGitHubConfig(e) {
+            e.preventDefault();
+            const cfg = {
+                user: document.getElementById('set-gh-user').value.trim(),
+                repo: document.getElementById('set-gh-repo').value.trim(),
+                branch: document.getElementById('set-gh-branch').value.trim() || 'main',
+                path: document.getElementById('set-gh-path').value.trim() || 'utility_data.json',
+                token: document.getElementById('set-gh-token').value.trim()
+            };
+            localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(cfg));
+            if (!cfg.user || !cfg.repo || !cfg.token) {
+                setSyncStatus('local', 'Local Mode');
+                showToast('Pengaturan disimpan. Isi Repo & Token untuk sync online.', 'info');
+                return;
+            }
+            await pullFromGitHub(true);
+        }
+
+        function setSyncStatus(state, label) {
+            const btn = document.getElementById('sync-status-btn');
+            const dot = document.getElementById('sync-dot');
+            const text = document.getElementById('sync-text');
+
+            btn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold border transition cursor-pointer ';
+            dot.className = 'w-2 h-2 rounded-full ';
+
+            if (state === 'synced') {
+                btn.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                dot.className += 'bg-emerald-500';
+            } else if (state === 'syncing') {
+                btn.className += 'bg-blue-50 text-blue-700 border-blue-200';
+                dot.className += 'bg-blue-500 animate-ping';
+            } else if (state === 'error') {
+                btn.className += 'bg-red-50 text-red-700 border-red-200';
+                dot.className += 'bg-red-500';
+            } else {
+                btn.className += 'bg-amber-50 text-amber-700 border-amber-200';
+                dot.className += 'bg-amber-500';
+            }
+            text.textContent = label;
+        }
+
+        function utf8ToBase64(str) {
+            return btoa(unescape(encodeURIComponent(str)));
+        }
+
+        function base64ToUtf8(str) {
+            return decodeURIComponent(escape(atob(str)));
+        }
+
+        async function pullFromGitHub(showNotify = true) {
+            const gh = getGitHubConfig();
+            if (!gh.user || !gh.repo || !gh.token) {
+                setSyncStatus('local', 'Local Mode');
+                if (showNotify) showToast('Lengkapi Username, Repo, dan Token di Tab Setting.', 'error');
+                return;
+            }
+
+            setSyncStatus('syncing', 'Syncing...');
+            const url = `https://api.github.com/repos/${gh.user}/${gh.repo}/contents/${gh.path}?ref=${gh.branch}`;
+
+            try {
+                const res = await fetch(url, {
+                    headers: {
+                        'Authorization': `token ${gh.token}`,
+                        'Accept': 'application/vnd.github.v3+json'
+                    }
+                });
+
+                if (res.status === 404) {
+                    // File doesn't exist yet in repo, push local data to create it
+                    ghSha = null;
+                    await pushToGitHub(false);
+                    if (showNotify) showToast('File belum ada di GitHub. Berhasil membuat file baru!', 'success');
+                    return;
+                }
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const json = await res.json();
+                ghSha = json.sha;
+                const decoded = base64ToUtf8(json.content.replace(/\n/g, ''));
+                const parsed = JSON.parse(decoded);
+
+                if (parsed && Array.isArray(parsed.assets)) {
+                    appData = {
+                        assets: parsed.assets || [],
+                        musnah: parsed.musnah || [],
+                        history: parsed.history || []
+                    };
+                    saveLocalData();
+                    renderAll();
+                }
+
+                setSyncStatus('synced', 'Synced');
+                if (showNotify) showToast('Berhasil terhubung & sync dari GitHub!', 'success');
+            } catch (err) {
+                console.error('GitHub Pull Error:', err);
+                setSyncStatus('error', 'Sync Error');
+                if (showNotify) showToast('Gagal terhubung ke GitHub: ' + err.message, 'error');
+            }
+        }
+
+        async function pushToGitHub(logSync = false) {
+            const gh = getGitHubConfig();
+            if (!gh.user || !gh.repo || !gh.token) {
+                setSyncStatus('local', 'Local Mode');
+                return;
+            }
+
+            setSyncStatus('syncing', 'Syncing...');
+            const url = `https://api.github.com/repos/${gh.user}/${gh.repo}/contents/${gh.path}`;
+
+            try {
+                // Ensure we have the latest SHA if missing
+                if (!ghSha) {
+                    const checkRes = await fetch(`${url}?ref=${gh.branch}`, {
+                        headers: { 'Authorization': `token ${gh.token}` }
+                    });
+                    if (checkRes.ok) {
+                        const checkJson = await checkRes.json();
+                        ghSha = checkJson.sha;
+                    }
+                }
+
+                const payload = {
+                    message: `Auto-sync Utility Support (${new Date().toLocaleString('id-ID')})`,
+                    content: utf8ToBase64(JSON.stringify(appData, null, 2)),
+                    branch: gh.branch
+                };
+                if (ghSha) payload.sha = ghSha;
+
+                const res = await fetch(url, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `token ${gh.token}`,
+                        'Accept': 'application/vnd.github.v3+json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+                const result = await res.json();
+                ghSha = result.content.sha;
+                setSyncStatus('synced', 'Synced');
+                if (logSync) {
+                    addHistory('SYNC', 'Auto-sync data berhasil dikirim ke GitHub.');
+                    saveLocalData();
+                    renderHistory();
+                }
+            } catch (err) {
+                console.error('GitHub Push Error:', err);
+                setSyncStatus('error', 'Offline/Error');
+            }
+        }
+
+        function manualForceSync() {
+            const gh = getGitHubConfig();
+            if (!gh.token || !gh.repo) {
+                switchTab('settings');
+                showToast('Silakan atur koneksi GitHub terlebih dahulu.', 'info');
+                return;
+            }
+            pullFromGitHub(true);
+        }
+
+        // --- LOCAL STORAGE HELPERS ---
+        function loadLocalData() {
+            const saved = localStorage.getItem(STORAGE_KEYS.DATA);
+            if (saved) {
+                try {
+                    appData = JSON.parse(saved);
+                    if (!appData.assets) appData.assets = [];
+                    if (!appData.musnah) appData.musnah = [];
+                    if (!appData.history) appData.history = [];
+                } catch {
+                    appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                }
+            } else {
+                appData = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                saveLocalData();
+            }
+        }
+
+        function saveLocalData() {
+            localStorage.setItem(STORAGE_KEYS.DATA, JSON.stringify(appData));
+        }
+
+        function saveAndSync() {
+            saveLocalData();
+            renderAll();
+            pushToGitHub(false);
+        }
+
+        function addHistory(action, detail) {
+            appData.history.unshift({
+                id: 'log-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                timestamp: new Date().toISOString(),
+                action,
+                detail
+            });
+            // Keep max 200 logs
+            if (appData.history.length > 200) {
+                appData.history = appData.history.slice(0, 200);
+            }
+        }
+
+        // --- NAVIGATION ---
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabId).classList.remove('hidden');
+
+            // Desktop active state
+            document.querySelectorAll('.nav-tab-desktop').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 bg-white text-brand-600 shadow-sm';
+                } else {
+                    btn.className = 'nav-tab-desktop px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-2 text-slate-500 hover:text-slate-800';
+                }
+            });
+
+            // Mobile active state
+            document.querySelectorAll('.nav-tab-mobile').forEach(btn => {
+                if (btn.dataset.tab === tabId) {
+                    btn.className = 'nav-tab-mobile flex flex-col items-center justify-center gap-1 transition text-brand-600';
+                } else {
+                    btn.className = 'nav-tab-mobile flex flex-col items-center justify-center gap-1 transition text-slate-400';
+                }
+            });
+
+            renderAll();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // --- RENDER FUNCTIONS ---
+        function renderAll() {
+            renderDashboard();
+            renderCategoryPills();
+            renderInventory();
+            renderHistory();
+        }
+
+        function renderDashboard() {
+            const total = appData.assets.length;
+            const rusak = appData.assets.filter(a => a.status === 'Rusak').length;
+            const normal = total - rusak;
+            const musnah = appData.musnah.length;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-normal').textContent = normal;
+            document.getElementById('stat-rusak').textContent = rusak;
+            document.getElementById('stat-musnah').textContent = musnah;
+            document.getElementById('btn-musnah-count').textContent = musnah;
+
+            // Distribution chart
+            const counts = {};
+            CATEGORIES.forEach(c => {
+                if (c.id !== 'SEMUA' && c.id !== 'RUSAK') counts[c.id] = 0;
+            });
+            appData.assets.forEach(a => {
+                counts[a.category] = (counts[a.category] || 0) + 1;
+            });
+
+            const sortedCats = Object.entries(counts)
+                .filter(([, count]) => count > 0)
+                .sort((a, b) => b[1] - a[1]);
+
+            document.getElementById('dashboard-cat-total').textContent = `${sortedCats.length} kategori aktif`;
+            const chartEl = document.getElementById('category-chart-container');
+
+            if (sortedCats.length === 0) {
+                chartEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-6">Belum ada data aset.</p>`;
+            } else {
+                const maxVal = sortedCats[0][1] || 1;
+                chartEl.innerHTML = sortedCats.map(([cat, count]) => {
+                    const pct = Math.round((count / total) * 100);
+                    const barWidth = Math.round((count / maxVal) * 100);
+                    return `
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-semibold mb-1">
+                                <span class="text-slate-700">${escapeHtml(cat)}</span>
+                                <span class="text-slate-500">${count} aset (${pct}%)</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-brand-600 rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Recent activity
+            const actEl = document.getElementById('recent-activity-list');
+            const recents = appData.history.slice(0, 6);
+            if (recents.length === 0) {
+                actEl.innerHTML = `<p class="text-sm text-slate-400 text-center py-4">Belum ada aktivitas.</p>`;
+            } else {
+                actEl.innerHTML = recents.map(h => {
+                    const badge = getActionBadge(h.action);
+                    return `
+                        <div class="flex items-start gap-2.5 text-xs">
+                            <span class="px-2 py-0.5 rounded font-bold shrink-0 ${badge.cls}">${escapeHtml(h.action)}</span>
+                            <div class="min-w-0">
+                                <p class="text-slate-700 leading-snug">${escapeHtml(h.detail)}</p>
+                                <p class="text-[10px] text-slate-400 mt-0.5">${formatTime(h.timestamp)}</p>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+
+        function renderCategoryPills() {
+            const container = document.getElementById('category-filter-pills');
+            document.getElementById('filter-total-count').textContent = appData.assets.length;
+
+            container.innerHTML = CATEGORIES.map(cat => {
+                let count = 0;
+                if (cat.id === 'SEMUA') count = appData.assets.length;
+                else if (cat.id === 'RUSAK') count = appData.assets.filter(a => a.status === 'Rusak').length;
+                else count = appData.assets.filter(a => a.category === cat.id).length;
+
+                const isActive = currentCategory === cat.id;
+                const activeClasses = isActive
+                    ? 'bg-brand-600 text-white border-brand-600 shadow-md shadow-blue-500/20'
+                    : 'bg-white text-slate-700 border-slate-200 hover:border-brand-400 hover:bg-blue-50/40';
+                const badgeClasses = isActive
+                    ? 'bg-white/25 text-white'
+                    : 'bg-slate-100 text-slate-600';
+
+                return `
+                    <button onclick="selectCategory('${cat.id}')"
+                        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full border text-xs font-bold transition ${activeClasses}">
+                        <i class="fa-solid ${cat.icon}"></i>
+                        <span>${cat.label}</span>
+                        <span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${badgeClasses}">${count}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function selectCategory(catId) {
+            currentCategory = catId;
+            renderCategoryPills();
+            renderInventory();
+        }
+
+        function renderInventory() {
+            const q = (document.getElementById('inventory-search').value || '').toLowerCase().trim();
+            const tbody = document.getElementById('inventory-table-body');
+            const emptyState = document.getElementById('inventory-empty-state');
+
+            const filtered = appData.assets.filter(item => {
+                const matchCat =
+                    currentCategory === 'SEMUA' ? true :
+                    currentCategory === 'RUSAK' ? item.status === 'Rusak' :
+                    item.category === currentCategory;
+                if (!matchCat) return false;
+                if (!q) return true;
+                return (
+                    (item.name || '').toLowerCase().includes(q) ||
+                    (item.sn || '').toLowerCase().includes(q) ||
+                    (item.category || '').toLowerCase().includes(q) ||
+                    (item.location || '').toLowerCase().includes(q) ||
+                    (item.pic || '').toLowerCase().includes(q) ||
+                    (item.notes || '').toLowerCase().includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(item => {
+                const isRusak = item.status === 'Rusak';
+                const statusBadge = isRusak
+                    ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-red-50 text-red-600 border border-red-200"><i class="fa-solid fa-triangle-exclamation text-[10px]"></i> Rusak</span>`
+                    : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-600 border border-emerald-200"><i class="fa-solid fa-circle-check text-[10px]"></i> Aktif</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-50/80 transition">
+                        <td class="px-4 py-3.5">
+                            <div class="font-bold text-slate-900">${escapeHtml(item.name)}</div>
+                            ${item.notes ? `<div class="text-xs text-slate-400 mt-0.5 line-clamp-1">${escapeHtml(item.notes)}</div>` : ''}
+                        </td>
+                        <td class="px-4 py-3.5">
+                            <span class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold whitespace-nowrap">${escapeHtml(item.category)}</span>
+                        </td>
+                        <td class="px-4 py-3.5 font-mono text-xs text-slate-600 whitespace-nowrap">${escapeHtml(item.sn)}</td>
+                        <td class="px-4 py-3.5">
+                            <div class="text-xs font-semibold text-slate-700">${escapeHtml(item.location || '-')}</div>
+                            <div class="text-[11px] text-slate-400">PIC: ${escapeHtml(item.pic || '-')}</div>
+                        </td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">${statusBadge}</td>
+                        <td class="px-4 py-3.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="toggleAssetStatus('${item.id}')" title="${isRusak ? 'Tandai Normal' : 'Tandai Rusak'}"
+                                    class="w-8 h-8 rounded-lg ${isRusak ? 'text-emerald-600 hover:bg-emerald-50' : 'text-amber-600 hover:bg-amber-50'} transition flex items-center justify-center">
+                                    <i class="fa-solid ${isRusak ? 'fa-wrench' : 'fa-triangle-exclamation'} text-xs"></i>
+                                </button>
+                                <button onclick="openAssetModal('${item.id}')" title="Edit"
+                                    class="w-8 h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-pen-to-square text-xs"></i>
+                                </button>
+                                <button onclick="confirmDisposeAsset('${item.id}')" title="Musnahkan"
+                                    class="w-8 h-8 rounded-lg text-purple-600 hover:bg-purple-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-box-archive text-xs"></i>
+                                </button>
+                                <button onclick="confirmDeleteAsset('${item.id}')" title="Hapus Permanen"
+                                    class="w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderHistory() {
+            const q = (document.getElementById('history-search').value || '').toLowerCase().trim();
+            const container = document.getElementById('history-timeline');
+            const filtered = appData.history.filter(h =>
+                !q ||
+                (h.action || '').toLowerCase().includes(q) ||
+                (h.detail || '').toLowerCase().includes(q)
+            );
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Belum ada riwayat aktivitas.</p>`;
+                return;
+            }
+
+            container.innerHTML = filtered.map(h => {
+                const badge = getActionBadge(h.action);
+                return `
+                    <div class="flex items-start gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
+                        <span class="px-2.5 py-1 rounded-lg text-[10px] font-bold shrink-0 ${badge.cls}">${escapeHtml(h.action)}</span>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-sm text-slate-800">${escapeHtml(h.detail)}</p>
+                            <p class="text-[11px] text-slate-400 mt-1"><i class="fa-regular fa-clock mr-1"></i>${formatTime(h.timestamp)}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- ASSET CRUD ---
+        function openAssetModal(id = null) {
+            const modal = document.getElementById('asset-modal');
+            const form = document.getElementById('asset-form');
+            const title = document.getElementById('asset-modal-title');
+            form.reset();
+
+            if (id) {
+                const item = appData.assets.find(a => a.id === id);
+                if (!item) return;
+                title.textContent = 'Edit Data Utilitas';
+                document.getElementById('asset-id').value = item.id;
+                document.getElementById('asset-name').value = item.name || '';
+                document.getElementById('asset-category').value = item.category || 'CPU';
+                document.getElementById('asset-sn').value = item.sn || '';
+                document.getElementById('asset-location').value = item.location || '';
+                document.getElementById('asset-pic').value = item.pic || '';
+                document.getElementById('asset-status').value = item.status || 'Aktif';
+                document.getElementById('asset-notes').value = item.notes || '';
+            } else {
+                title.textContent = 'Tambah Utilitas Baru';
+                document.getElementById('asset-id').value = '';
+                if (currentCategory !== 'SEMUA' && currentCategory !== 'RUSAK') {
+                    document.getElementById('asset-category').value = currentCategory;
+                }
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeAssetModal() {
+            const modal = document.getElementById('asset-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSaveAsset(e) {
+            e.preventDefault();
+            const id = document.getElementById('asset-id').value;
+            const payload = {
+                name: document.getElementById('asset-name').value.trim(),
+                category: document.getElementById('asset-category').value,
+                sn: document.getElementById('asset-sn').value.trim(),
+                location: document.getElementById('asset-location').value.trim(),
+                pic: document.getElementById('asset-pic').value.trim(),
+                status: document.getElementById('asset-status').value,
+                notes: document.getElementById('asset-notes').value.trim(),
+                updatedAt: new Date().toISOString()
+            };
+
+            if (id) {
+                const idx = appData.assets.findIndex(a => a.id === id);
+                if (idx !== -1) {
+                    appData.assets[idx] = { ...appData.assets[idx], ...payload };
+                    addHistory('EDIT', `Mengubah data "${payload.name}" (${payload.sn}).`);
+                    showToast('Data aset berhasil diperbarui!', 'success');
+                }
+            } else {
+                appData.assets.unshift({
+                    id: 'ast-' + Date.now() + Math.random().toString(36).slice(2, 5),
+                    ...payload
+                });
+                addHistory('TAMBAH', `Menambahkan aset baru "${payload.name}" (${payload.sn}) kategori ${payload.category}.`);
+                showToast('Aset baru berhasil ditambahkan!', 'success');
+            }
+
+            closeAssetModal();
+            saveAndSync();
+        }
+
+        function toggleAssetStatus(id) {
+            const idx = appData.assets.findIndex(a => a.id === id);
+            if (idx === -1) return;
+            const item = appData.assets[idx];
+            const newStatus = item.status === 'Rusak' ? 'Aktif' : 'Rusak';
+            item.status = newStatus;
+            item.updatedAt = new Date().toISOString();
+            addHistory(newStatus === 'Rusak' ? 'RUSAK' : 'NORMAL', `Mengubah status "${item.name}" (${item.sn}) menjadi ${newStatus}.`);
+            saveAndSync();
+            showToast(`Status diubah menjadi ${newStatus}.`, 'info');
+        }
+
+        function confirmDisposeAsset(id) {
+            const item = appData.assets.find(a => a.id === id);
+            if (!item) return;
+            openConfirmModal('Musnahkan Aset?', `Aset "${item.name}" (${item.sn}) akan dipindahkan ke History Musnah.`, () => {
+                appData.assets = appData.assets.filter(a => a.id !== id);
+                appData.musnah.unshift({ ...item, status: 'Dimusnahkan', disposedAt: new Date().toISOString() });
+                addHistory('MUSNAH', `Memusnahkan aset "${item.name}" (${item.sn}).`);
+                saveAndSync();
+                showToast('Aset dipindahkan ke History Musnah.', 'info');
+            });
+        }
+
+        function confirmDeleteAsset(id) {
+            const item = appData.assets.find(a => a.id === id);
+            if (!item) return;
+            openConfirmModal('Hapus Permanen?', `Aset "${item.name}" (${item.sn}) akan dihapus permanen dari sistem.`, () => {
+                appData.assets = appData.assets.filter(a => a.id !== id);
+                addHistory('HAPUS', `Menghapus permanen aset "${item.name}" (${item.sn}).`);
+                saveAndSync();
+                showToast('Aset berhasil dihapus.', 'success');
+            });
+        }
+
+        // --- AUTHENTICATION & MULTI-USER SESSION ---
+        function ensureUsersIntegrity() {
+            if (!Array.isArray(appData.users) || appData.users.length === 0) {
+                const legacyAuth = localStorage.getItem(STORAGE_KEYS.AUTH);
+                if (legacyAuth) {
+                    try {
+                        const parsed = JSON.parse(legacyAuth);
+                        appData.users = [{
+                            username: parsed.user || 'admin',
+                            fullName: 'Administrator',
+                            pass: parsed.pass || 'admin123',
+                            role: 'admin',
+                            createdAt: new Date().toISOString()
+                        }];
+                    } catch {
+                        appData.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                    }
+                } else {
+                    appData.users = JSON.parse(JSON.stringify(DEFAULT_USERS));
+                }
+            }
+            // Ensure default admin always exists
+            if (!appData.users.some(u => u.username === 'admin')) {
+                appData.users.unshift({
+                    username: 'admin',
+                    fullName: 'Administrator',
+                    pass: 'admin123',
+                    role: 'admin',
+                    createdAt: new Date().toISOString()
+                });
+            }
+            localStorage.setItem(STORAGE_KEYS.USERS, JSON.stringify(appData.users));
+        }
+
+        function loadAuthUI() {
+            if (!currentUser) return;
+            const roleUpper = (currentUser.role || 'user').toUpperCase();
+            document.getElementById('header-user-name').textContent = currentUser.fullName || currentUser.username;
+            const roleBadge = document.getElementById('header-user-role');
+            roleBadge.textContent = roleUpper;
+            roleBadge.className = currentUser.role === 'admin'
+                ? 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-700'
+                : 'px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-700';
+
+            document.getElementById('set-auth-user').value = currentUser.username;
+            document.getElementById('set-auth-pass').value = '';
+            document.getElementById('setting-current-user-badge').textContent = `${currentUser.fullName || currentUser.username} (${roleUpper})`;
+
+            const adminCard = document.getElementById('admin-user-management-card');
+            if (currentUser.role === 'admin') {
+                adminCard.classList.remove('hidden');
+                renderUsersList();
+            } else {
+                adminCard.classList.add('hidden');
+            }
+        }
+
+        function checkSession() {
+            const isLoggedIn = sessionStorage.getItem(STORAGE_KEYS.SESSION) === 'true';
+            const savedUserStr = sessionStorage.getItem(STORAGE_KEYS.SESSION_USER);
+            if (isLoggedIn && savedUserStr) {
+                try {
+                    currentUser = JSON.parse(savedUserStr);
+                } catch {
+                    currentUser = null;
+                }
+            } else {
+                currentUser = null;
+            }
+
+            if (isLoggedIn && currentUser) {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-container').classList.remove('hidden');
+                loadAuthUI();
+                switchTab('dashboard');
+                renderAll();
+                // Try silent pull if GitHub configured
+                const gh = getGitHubConfig();
+                if (gh.token && gh.repo && gh.user) {
+                    pullFromGitHub(false);
+                } else {
+                    setSyncStatus('local', 'Local Mode');
+                }
+            } else {
+                document.getElementById('login-screen').classList.remove('hidden');
+                document.getElementById('app-container').classList.add('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            ensureUsersIntegrity();
+            const u = document.getElementById('login-username').value.trim();
+            const p = document.getElementById('login-password').value;
+
+            const matched = appData.users.find(user => user.username === u && user.pass === p);
+            if (matched) {
+                currentUser = {
+                    username: matched.username,
+                    fullName: matched.fullName || matched.username,
+                    role: matched.role || 'user'
+                };
+                sessionStorage.setItem(STORAGE_KEYS.SESSION, 'true');
+                sessionStorage.setItem(STORAGE_KEYS.SESSION_USER, JSON.stringify(currentUser));
+                document.getElementById('login-error').classList.add('hidden');
+                addHistory('LOGIN', `Pengguna "${currentUser.username}" (${currentUser.role}) berhasil masuk.`);
+                saveLocalData();
+                checkSession();
+                showToast(`Selamat datang, ${currentUser.fullName}!`, 'success');
+            } else {
+                document.getElementById('login-error').classList.remove('hidden');
+            }
+        }
+
+        function logoutApp() {
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION_USER);
+            currentUser = null;
+            document.getElementById('login-password').value = '';
+            checkSession();
+            showToast('Anda telah keluar dari aplikasi.', 'info');
+        }
+
+        function handleSaveAuthConfig(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const newPass = document.getElementById('set-auth-pass').value;
+            if (!newPass || newPass.length < 4) {
+                showToast('Password minimal 4 karakter.', 'error');
+                return;
+            }
+            const idx = appData.users.findIndex(u => u.username === currentUser.username);
+            if (idx !== -1) {
+                appData.users[idx].pass = newPass;
+                document.getElementById('set-auth-pass').value = '';
+                addHistory('USER', `Memperbarui password akun "${currentUser.username}".`);
+                saveAndSync();
+                showToast('Password Anda berhasil diperbarui!', 'success');
+            }
+        }
+
+        // --- ADMIN USER MANAGEMENT ---
+        function renderUsersList() {
+            const container = document.getElementById('registered-users-list');
+            const countEl = document.getElementById('registered-users-count');
+            ensureUsersIntegrity();
+            countEl.textContent = appData.users.length;
+
+            container.innerHTML = appData.users.map(u => {
+                const isDefaultAdmin = u.username === 'admin';
+                const isSelf = currentUser && currentUser.username === u.username;
+                const roleBadge = u.role === 'admin'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">ADMIN</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">USER</span>`;
+
+                return `
+                    <div class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="font-bold text-sm text-slate-900">${escapeHtml(u.fullName || u.username)}</span>
+                                ${roleBadge}
+                                ${isSelf ? `<span class="text-[10px] font-semibold text-brand-600">(Anda)</span>` : ''}
+                            </div>
+                            <p class="text-xs text-slate-500 font-mono mt-0.5">@${escapeHtml(u.username)}</p>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button onclick="openEditUserPassModal('${escapeHtml(u.username)}')" title="Reset Password"
+                                class="w-8 h-8 rounded-lg text-blue-600 hover:bg-blue-50 transition flex items-center justify-center">
+                                <i class="fa-solid fa-key text-xs"></i>
+                            </button>
+                            ${(!isDefaultAdmin && !isSelf) ? `
+                                <button onclick="confirmDeleteUser('${escapeHtml(u.username)}')" title="Hapus User"
+                                    class="w-8 h-8 rounded-lg text-red-600 hover:bg-red-50 transition flex items-center justify-center">
+                                    <i class="fa-solid fa-trash-can text-xs"></i>
+                                </button>
+                            ` : `
+                                <span class="w-8 h-8 flex items-center justify-center text-slate-300" title="Akun terlindungi">
+                                    <i class="fa-solid fa-lock text-xs"></i>
+                                </span>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function handleRegisterUser(e) {
+            e.preventDefault();
+            if (!currentUser || currentUser.role !== 'admin') {
+                showToast('Hanya Admin yang dapat mendaftarkan user baru.', 'error');
+                return;
+            }
+            const username = document.getElementById('reg-username').value.trim().toLowerCase();
+            const fullName = document.getElementById('reg-fullname').value.trim();
+            const pass = document.getElementById('reg-password').value;
+            const role = document.getElementById('reg-role').value;
+
+            if (!username || !fullName || !pass) return;
+            if (pass.length < 4) {
+                showToast('Password minimal 4 karakter.', 'error');
+                return;
+            }
+            if (appData.users.some(u => u.username.toLowerCase() === username)) {
+                showToast(`Username "${username}" sudah terdaftar!`, 'error');
+                return;
+            }
+
+            appData.users.push({
+                username,
+                fullName,
+                pass,
+                role,
+                createdAt: new Date().toISOString()
+            });
+
+            document.getElementById('register-user-form').reset();
+            addHistory('USER', `Admin mendaftarkan user baru "${username}" (${fullName}, role: ${role}).`);
+            saveAndSync();
+            renderUsersList();
+            showToast(`User "${username}" berhasil didaftarkan!`, 'success');
+        }
+
+        function openEditUserPassModal(username) {
+            const target = appData.users.find(u => u.username === username);
+            if (!target) return;
+            document.getElementById('edit-target-username').value = username;
+            document.getElementById('edit-target-label').textContent = `${target.fullName || username} (@${username})`;
+            document.getElementById('edit-target-newpass').value = '';
+            const modal = document.getElementById('edit-user-pass-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeEditUserPassModal() {
+            const modal = document.getElementById('edit-user-pass-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function handleSaveEditedUserPass(e) {
+            e.preventDefault();
+            const username = document.getElementById('edit-target-username').value;
+            const newPass = document.getElementById('edit-target-newpass').value;
+            if (newPass.length < 4) {
+                showToast('Password minimal 4 karakter.', 'error');
+                return;
+            }
+            const idx = appData.users.findIndex(u => u.username === username);
+            if (idx !== -1) {
+                appData.users[idx].pass = newPass;
+                addHistory('USER', `Admin mereset password user "${username}".`);
+                saveAndSync();
+                closeEditUserPassModal();
+                showToast(`Password "${username}" berhasil diubah!`, 'success');
+            }
+        }
+
+        function confirmDeleteUser(username) {
+            if (username === 'admin' || (currentUser && currentUser.username === username)) {
+                showToast('Tidak dapat menghapus akun admin utama atau akun yang sedang login.', 'error');
+                return;
+            }
+            openConfirmModal(
+                'Hapus User?',
+                `Yakin ingin menghapus akun "@${username}"? User tidak akan bisa login lagi.`,
+                () => {
+                    appData.users = appData.users.filter(u => u.username !== username);
+                    addHistory('USER', `Admin menghapus akun user "${username}".`);
+                    saveAndSync();
+                    renderUsersList();
+                    showToast(`Akun "${username}" berhasil dihapus.`, 'success');
+                }
+            );
+        }
+
+        function clearHistoryLog() {
+            openConfirmModal('Bersihkan Riwayat?', 'Semua catatan riwayat aktivitas akan dihapus.', () => {
+                appData.history = [{ id: 'log-' + Date.now(), timestamp: new Date().toISOString(), action: 'SYSTEM', detail: 'Riwayat aktivitas dibersihkan.' }];
+                saveAndSync();
+                showToast('Riwayat dibersihkan.', 'info');
+            });
+        }
+
+        // --- HISTORY MUSNAH MODAL ---
+        function openMusnahModal() {
+            const modal = document.getElementById('musnah-modal');
+            const container = document.getElementById('musnah-list-container');
+
+            if (appData.musnah.length === 0) {
+                container.innerHTML = `<p class="text-sm text-slate-400 text-center py-8">Belum ada aset yang dimusnahkan.</p>`;
+            } else {
+                container.innerHTML = appData.musnah.map(item => `
+                    <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="font-bold text-slate-900">${escapeHtml(item.name)}</span>
+                                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-700 text-[10px] font-bold">${escapeHtml(item.category)}</span>
+                            </div>
+                            <p class="text-xs font-mono text-slate-500 mt-0.5">SN: ${escapeHtml(item.sn)} • Lokasi: ${escapeHtml(item.location || '-')}</p>
+                            <p class="text-[11px] text-slate-400 mt-0.5">Dimusnahkan: ${formatTime(item.disposedAt)}</p>
+                        </div>
+                        <button onclick="restoreMusnah('${item.id}')"
+                            class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:border-brand-400 text-xs font-semibold text-brand-600 transition shrink-0">
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Pulihkan
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeMusnahModal() {
+            document.getElementById('musnah-modal').classList.add('hidden');
+            document.getElementById('musnah-modal').classList.remove('flex');
+        }
+
+        function restoreMusnah(id) {
+            const item = appData.musnah.find(m => m.id === id);
+            if (!item) return;
+            appData.musnah = appData.musnah.filter(m => m.id !== id);
+            appData.assets.unshift({ ...item, status: 'Aktif', updatedAt: new Date().toISOString() });
+            addHistory('NORMAL', `Memulihkan aset "${item.name}" (${item.sn}) dari History Musnah.`);
+            saveAndSync();
+            openMusnahModal();
+            showToast('Aset berhasil dipulihkan!', 'success');
+        }
+
+        // --- EXCEL IMPORT & EXPORT (SheetJS) ---
+        function handleExcelImport(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet);
+
+                    let added = 0;
+                    let updated = 0;
+
+                    rows.forEach(row => {
+                        const name = row['Nama'] || row['NAMA'] || row['Nama Barang'] || row['name'] || '';
+                        const sn = String(row['SN'] || row['Serial Number'] || row['Kode'] || row['sn'] || '').trim();
+                        if (!name && !sn) return;
+
+                        const categoryRaw = String(row['Kategori'] || row['KATEGORI'] || row['category'] || 'CPU').toUpperCase().trim();
+                        const statusRaw = String(row['Status'] || row['STATUS'] || row['status'] || 'Aktif').trim();
+                        const location = row['Lokasi'] || row['LOKASI'] || row['location'] || '';
+                        const pic = row['PIC'] || row['User'] || row['pic'] || '';
+                        const notes = row['Catatan'] || row['notes'] || '';
+
+                        const existingIdx = sn ? appData.assets.findIndex(a => a.sn === sn) : -1;
+                        if (existingIdx !== -1) {
+                            appData.assets[existingIdx] = {
+                                ...appData.assets[existingIdx],
+                                name: name || appData.assets[existingIdx].name,
+                                category: categoryRaw || appData.assets[existingIdx].category,
+                                location: location || appData.assets[existingIdx].location,
+                                pic: pic || appData.assets[existingIdx].pic,
+                                status: statusRaw.toLowerCase().includes('rusak') ? 'Rusak' : 'Aktif',
+                                notes: notes || appData.assets[existingIdx].notes,
+                                updatedAt: new Date().toISOString()
+                            };
+                            updated++;
+                        } else {
+                            appData.assets.unshift({
+                                id: 'ast-' + Date.now() + Math.random().toString(36).slice(2, 6),
+                                name: name || 'Tanpa Nama',
+                                category: categoryRaw,
+                                sn: sn || 'SN-' + Math.floor(Math.random() * 100000),
+                                location,
+                                pic,
+                                status: statusRaw.toLowerCase().includes('rusak') ? 'Rusak' : 'Aktif',
+                                notes,
+                                updatedAt: new Date().toISOString()
+                            });
+                            added++;
+                        }
+                    });
+
+                    addHistory('IMPORT', `Import Excel "${file.name}": ${added} data baru, ${updated} diperbarui.`);
+                    saveAndSync();
+                    showToast(`Import sukses! (${added} baru, ${updated} update)`, 'success');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Gagal membaca file Excel.', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function exportToExcel() {
+            const rows = appData.assets.map(a => ({
+                'Nama Barang': a.name,
+                'Kategori': a.category,
+                'Serial Number': a.sn,
+                'Lokasi': a.location || '',
+                'PIC': a.pic || '',
+                'Status': a.status,
+                'Catatan': a.notes || '',
+                'Terakhir Update': formatTime(a.updatedAt)
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows);
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
+            const filename = `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            XLSX.writeFile(wb, filename);
+            addHistory('EXPORT', `Export Excel berhasil: ${filename} (${rows.length} baris).`);
+            saveAndSync();
+            showToast('File Excel berhasil diunduh!', 'success');
+        }
+
+        // --- UI UTILITIES ---
+        function togglePasswordVisibility(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-solid fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-solid fa-eye';
+            }
+        }
+
+        let confirmCallback = null;
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            const okBtn = document.getElementById('confirm-ok-btn');
+            okBtn.onclick = () => {
+                closeConfirmModal();
+                if (typeof confirmCallback === 'function') confirmCallback();
+            };
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function getActionBadge(action) {
+            const map = {
+                'TAMBAH': { cls: 'bg-blue-100 text-blue-700' },
+                'EDIT': { cls: 'bg-indigo-100 text-indigo-700' },
+                'RUSAK': { cls: 'bg-amber-100 text-amber-700' },
+                'NORMAL': { cls: 'bg-emerald-100 text-emerald-700' },
+                'MUSNAH': { cls: 'bg-purple-100 text-purple-700' },
+                'HAPUS': { cls: 'bg-red-100 text-red-700' },
+                'IMPORT': { cls: 'bg-emerald-100 text-emerald-800' },
+                'EXPORT': { cls: 'bg-amber-100 text-amber-800' },
+                'SYNC': { cls: 'bg-cyan-100 text-cyan-800' },
+                'LOGIN': { cls: 'bg-slate-200 text-slate-700' },
+                'USER': { cls: 'bg-emerald-100 text-emerald-800' }
+            };
+            return map[action] || { cls: 'bg-slate-200 text-slate-700' };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-red-600 text-white',
+                info: 'bg-slate-800 text-white'
+            };
+            toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-circle-check' : type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'}"></i><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.3s';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+        }
+
+        function formatTime(iso) {
+            if (!iso) return '-';
+            try {
+                return new Date(iso).toLocaleString('id-ID', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+            } catch {
+                return iso;
+            }
+        }
+    </script>
+</body>
+</html>

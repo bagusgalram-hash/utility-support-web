@@ -162,6 +162,22 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
+                <button type="button" id="theme-toggle-btn" onclick="toggleDarkMode()"
+                    class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition"
+                    title="Ganti Mode Gelap / Terang">
+                    <i id="theme-toggle-icon" class="fa-solid fa-moon"></i>
+                    <span id="theme-toggle-label" class="hidden sm:inline">Gelap</span>
+                </button>
+
+                <button onclick="pullFromGitHub(false)" id="sync-badge"
+                    class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"
+                    title="Klik untuk tarik data terbaru dari GitHub">
+                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                    <span id="sync-text">Local Mode</span>
+                </button>
+            </div>
+        </header>
+                
                 <button onclick="pullFromGitHub(false)" id="sync-badge"
                     class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"
                     title="Klik untuk tarik data terbaru dari GitHub">

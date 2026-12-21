@@ -19,7 +19,7 @@ jobs:
       - name: Prepare deploy folder
         run: |
           mkdir -p dist
-          cp utility-support-v10.html dist/index.html
+          cp index.html dist/index.html
 
       - name: Inject PAT for deploy artifact
         env:

@@ -61,7 +61,7 @@
                     <div class="relative">
                         <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
                         <input type="password" id="login-password" required minlength="3" placeholder="Minimal 3 karakter"
-                        class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none text-sm">
+                            class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none text-sm">
                         <button type="button" onclick="togglePasswordVisibility('login-password', this)"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                             <i class="fa-regular fa-eye text-sm"></i>
@@ -104,7 +104,7 @@
         </header>
 
         <!-- Content Area -->
-        <main class="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 sm:pb-8 space-y-6">
+        <main class="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 sm:pb-24 space-y-6">
 
             <!-- TAB 1: RINGKASAN -->
             <section id="tab-ringkasan" class="space-y-6">
@@ -188,27 +188,80 @@
                     </button>
                 </div>
 
-                <!-- Search & Table -->
+                <!-- Search & Multi-Filter Table -->
                 <div class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
-                    <div class="p-4 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-                        <div class="relative flex-1 max-w-md">
-                            <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
-                            <input type="text" id="search-input" oninput="renderInventory()" placeholder="Cari kode, nama aset, lokasi, serial..."
-                                class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                    <div class="p-4 border-b border-slate-100 space-y-3">
+                        <div class="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
+                            <div class="relative flex-1 max-w-md">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                                <input type="text" id="search-input" oninput="renderInventory()"
+                                    placeholder="Cari no aktiva, nama barang, serial, lokasi..."
+                                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 focus:border-brand-600 outline-none text-sm">
+                            </div>
+                            <div class="flex items-center gap-3">
+                                <button type="button" onclick="resetInventoryFilters()"
+                                    class="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-600 transition">
+                                    <i class="fa-solid fa-rotate-left mr-1"></i> Reset Filter
+                                </button>
+                                <div id="inventory-result-count" class="text-xs text-slate-500 font-medium">Menampilkan 0 data</div>
+                            </div>
                         </div>
-                        <div id="inventory-result-count" class="text-xs text-slate-500 font-medium">Menampilkan 0 data</div>
+
+                        <!-- Filter Kolom Seperti Daftar -->
+                        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+                            <input type="text" id="filter-code" oninput="renderInventory()" placeholder="Filter No Aktiva"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600">
+                            <input type="text" id="filter-serial" oninput="renderInventory()" placeholder="Filter Serial Number"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600">
+                            <select id="filter-location" onchange="renderInventory()"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600 bg-white">
+                                <option value="">Semua Lokasi</option>
+                            </select>
+                            <select id="filter-condition" onchange="renderInventory()"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600 bg-white">
+                                <option value="">Semua Kondisi</option>
+                                <option value="OK">OK / BAIK</option>
+                                <option value="RUSAK">RUSAK</option>
+                            </select>
+                            <input type="date" id="filter-date-from" onchange="renderInventory()" title="Tgl Perolehan Dari"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600">
+                            <input type="date" id="filter-date-to" onchange="renderInventory()" title="Tgl Perolehan Sampai"
+                                class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs outline-none focus:border-brand-600">
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
                             <thead>
-                                <tr class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider border-b border-slate-200">
-                                    <th class="py-3 px-4">Kode</th>
-                                    <th class="py-3 px-4">Nama Aset</th>
-                                    <th class="py-3 px-4">Kategori</th>
-                                    <th class="py-3 px-4">Lokasi</th>
-                                    <th class="py-3 px-4">Status</th>
-                                    <th class="py-3 px-4 text-right">Aksi</th>
+                                <tr class="bg-slate-700 text-white text-[11px] uppercase tracking-wider">
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('code')">
+                                        NO AKTIVA <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('category')">
+                                        KATEGORI <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('name')">
+                                        NAMA BARANG <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('serial')">
+                                        SERIAL NUMBER <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('acqDate')">
+                                        TGL PEROLEHAN <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none text-right whitespace-nowrap" onclick="toggleInventorySort('cost')">
+                                        BIAYA (RP) <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none text-right whitespace-nowrap" onclick="toggleInventorySort('qty')">
+                                        JML TERCATAT <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none whitespace-nowrap" onclick="toggleInventorySort('location')">
+                                        LOKASI <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 cursor-pointer select-none text-center whitespace-nowrap" onclick="toggleInventorySort('status')">
+                                        KONDISI <i class="fa-solid fa-sort ml-1 opacity-75"></i>
+                                    </th>
+                                    <th class="py-3 px-3 text-right whitespace-nowrap">AKSI</th>
                                 </tr>
                             </thead>
                             <tbody id="inventory-tbody" class="divide-y divide-slate-100"></tbody>
@@ -300,7 +353,7 @@
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
                                 <div class="relative">
                                     <input type="password" id="set-auth-pass" required minlength="3" placeholder="Minimal 3 karakter"
-                        class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                                        class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                                     <button type="button" onclick="togglePasswordVisibility('set-auth-pass', this)"
                                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
                                         <i class="fa-regular fa-eye text-xs"></i>
@@ -378,8 +431,8 @@
             </button>
         </nav>
 
-        <!-- Desktop Top Sub-Tabs -->
-        <div class="hidden sm:block fixed bottom-5 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-slate-200 shadow-xl rounded-full px-2 py-1.5 flex items-center gap-1">
+        <!-- Desktop Bottom Sub-Tabs -->
+        <div class="hidden sm:flex fixed bottom-5 left-1/2 -translate-x-1/2 z-30 bg-white/95 backdrop-blur border border-slate-200 shadow-xl rounded-full px-2 py-1.5 items-center gap-1">
             <button data-tab="ringkasan" onclick="switchTab('ringkasan')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold bg-brand-600 text-white">
                 <i class="fa-solid fa-chart-pie mr-1.5"></i>Ringkasan
             </button>
@@ -397,17 +450,17 @@
 
     <!-- MODAL TAMBAH/EDIT ASET -->
     <div id="asset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 id="asset-modal-title" class="font-bold text-slate-900">Tambah Aset Utility</h3>
                 <button onclick="closeAssetModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form onsubmit="handleSaveAsset(event)" class="p-5 space-y-3">
+            <form onsubmit="handleSaveAsset(event)" class="p-5 space-y-3 overflow-y-auto">
                 <input type="hidden" id="asset-id">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kode Aset</label>
-                        <input type="text" id="asset-code" required placeholder="UTL-001" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">No Aktiva / Kode</label>
+                        <input type="text" id="asset-code" required placeholder="I13.000140" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
@@ -415,8 +468,28 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Aset</label>
-                    <input type="text" id="asset-name" required placeholder="Contoh: CPU Dell OptiPlex" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Barang</label>
+                    <input type="text" id="asset-name" required placeholder="Contoh: LCD MONITOR TOUCHSCREEN DELL 23 INCH" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Serial Number</label>
+                        <input type="text" id="asset-serial" placeholder="407NDQACY828" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Tgl Perolehan</label>
+                        <input type="date" id="asset-acq-date" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya (Rp)</label>
+                        <input type="number" id="asset-cost" min="0" step="1" placeholder="4800000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Jml Tercatat</label>
+                        <input type="number" id="asset-qty" min="0" step="0.01" placeholder="0.00" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
                 </div>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
@@ -424,9 +497,9 @@
                         <input type="text" id="asset-location" required placeholder="Gudang A / Ruang IT" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-600 mb-1">Status</label>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi / Status</label>
                         <select id="asset-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                            <option value="BAIK">BAIK</option>
+                            <option value="BAIK">OK / BAIK</option>
                             <option value="RUSAK">RUSAK</option>
                         </select>
                     </div>
@@ -503,6 +576,7 @@
         let currentUser = null;
         let activeCategory = 'SEMUA';
         let activeTab = 'ringkasan';
+        let inventorySort = { key: 'code', dir: 'asc' };
 
         let syncConfig = loadSyncConfig();
         let appData = loadLocalData();
@@ -546,9 +620,9 @@
                 if (!raw) {
                     return {
                         assets: [
-                            { id: '1', code: 'UTL-001', name: 'PC Kasir Utama', category: 'CPU', location: 'Front Office', status: 'BAIK' },
-                            { id: '2', code: 'UTL-002', name: 'Scanner Gudang A', category: 'GUN SCANNER', location: 'Gudang A', status: 'BAIK' },
-                            { id: '3', code: 'UTL-003', name: 'UPS Server Rack', category: 'UPS', location: 'Server Room', status: 'RUSAK' }
+                            { id: '1', code: 'I13.000140', name: 'LCD MONITOR TOUCHSCREEN DELL 23 INCH', category: 'LCD MONITOR', serial: '407NDQACY828', acqDate: '', cost: 4800000, qty: 0, location: 'Front Office', status: 'BAIK' },
+                            { id: '2', code: 'UTL-002', name: 'Scanner Gudang A', category: 'GUN SCANNER', serial: '-', acqDate: '', cost: 0, qty: 1, location: 'Gudang A', status: 'BAIK' },
+                            { id: '3', code: 'UTL-003', name: 'UPS Server Rack', category: 'UPS', serial: '-', acqDate: '', cost: 0, qty: 1, location: 'Server Room', status: 'RUSAK' }
                         ],
                         musnah: [],
                         history: [{ time: new Date().toLocaleString('id-ID'), type: 'INIT', desc: 'Inisialisasi data Utility Support', user: 'system' }],
@@ -605,7 +679,6 @@
             appData.users = normalizeUsersList(appData.users);
             const found = appData.users.find(u => u.username === username && u.password === password);
 
-            // Izinkan login default admin/admin123 jika belum diubah
             const isDefaultAdmin = username === 'admin' && password === 'admin123';
             if (!found && !isDefaultAdmin) {
                 showToast('Username atau password salah.', 'error');
@@ -697,7 +770,7 @@
 
         function renderDashboard() {
             const total = appData.assets.length;
-            const baik = appData.assets.filter(a => a.status === 'BAIK').length;
+            const baik = appData.assets.filter(a => a.status === 'BAIK' || a.status === 'OK').length;
             const rusak = appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length;
             document.getElementById('stat-total').textContent = total;
             document.getElementById('stat-baik').textContent = baik;
@@ -766,35 +839,131 @@
             renderInventory();
         }
 
+        function formatRupiah(val) {
+            const num = Number(String(val ?? 0).replace(/[^\d.-]/g, ''));
+            if (!Number.isFinite(num) || num === 0) return '0';
+            return num.toLocaleString('id-ID');
+        }
+
+        function formatQty(val) {
+            const num = Number(String(val ?? 0).replace(',', '.'));
+            if (!Number.isFinite(num)) return '0,00';
+            return num.toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function populateLocationFilter() {
+            const sel = document.getElementById('filter-location');
+            if (!sel) return;
+            const prev = sel.value;
+            const locations = [...new Set(appData.assets.map(a => String(a.location || '').trim()).filter(Boolean))].sort();
+            sel.innerHTML = '<option value="">Semua Lokasi</option>' +
+                locations.map(loc => `<option value="${loc.replace(/"/g, '&quot;')}">${loc}</option>`).join('');
+            if (locations.includes(prev)) sel.value = prev;
+        }
+
+        function toggleInventorySort(key) {
+            if (inventorySort.key === key) {
+                inventorySort.dir = inventorySort.dir === 'asc' ? 'desc' : 'asc';
+            } else {
+                inventorySort = { key, dir: 'asc' };
+            }
+            renderInventory();
+        }
+
+        function resetInventoryFilters() {
+            ['search-input', 'filter-code', 'filter-serial', 'filter-location', 'filter-condition', 'filter-date-from', 'filter-date-to']
+                .forEach(id => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            activeCategory = 'SEMUA';
+            renderCategoryPills();
+            renderInventory();
+        }
+
         function renderInventory() {
-            const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+            populateLocationFilter();
+
+            const q = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+            const fCode = (document.getElementById('filter-code')?.value || '').trim().toLowerCase();
+            const fSerial = (document.getElementById('filter-serial')?.value || '').trim().toLowerCase();
+            const fLoc = (document.getElementById('filter-location')?.value || '').trim().toLowerCase();
+            const fCond = (document.getElementById('filter-condition')?.value || '').trim().toUpperCase();
+            const dFrom = document.getElementById('filter-date-from')?.value || '';
+            const dTo = document.getElementById('filter-date-to')?.value || '';
+
             const filtered = appData.assets.filter(a => {
+                const statusNorm = String(a.status || '').toUpperCase();
+                const isRusak = statusNorm === 'RUSAK' || a.category === 'RUSAK';
+
                 const matchCat = activeCategory === 'SEMUA'
                     ? true
                     : activeCategory === 'RUSAK'
-                        ? (a.status === 'RUSAK' || a.category === 'RUSAK')
+                        ? isRusak
                         : a.category === activeCategory;
-                const matchSearch = !q || [a.code, a.name, a.category, a.location, a.status].some(v => String(v || '').toLowerCase().includes(q));
-                return matchCat && matchSearch;
+
+                const serial = String(a.serial || a.serialNumber || '');
+                const acqDate = String(a.acqDate || a.tanggalPerolehan || '');
+
+                const matchSearch = !q || [a.code, a.name, a.category, serial, a.location, statusNorm]
+                    .some(v => String(v || '').toLowerCase().includes(q));
+                const matchCode = !fCode || String(a.code || '').toLowerCase().includes(fCode);
+                const matchSerial = !fSerial || serial.toLowerCase().includes(fSerial);
+                const matchLoc = !fLoc || String(a.location || '').toLowerCase() === fLoc;
+                const matchCond = !fCond || (fCond === 'OK' ? !isRusak : isRusak);
+                const matchFrom = !dFrom || (acqDate && acqDate >= dFrom);
+                const matchTo = !dTo || (acqDate && acqDate <= dTo);
+
+                return matchCat && matchSearch && matchCode && matchSerial && matchLoc && matchCond && matchFrom && matchTo;
+            });
+
+            filtered.sort((a, b) => {
+                const k = inventorySort.key;
+                let va = a[k] ?? (k === 'serial' ? a.serialNumber : k === 'acqDate' ? a.tanggalPerolehan : '');
+                let vb = b[k] ?? (k === 'serial' ? b.serialNumber : k === 'acqDate' ? b.tanggalPerolehan : '');
+                if (k === 'cost' || k === 'qty') {
+                    va = Number(String(va || 0).replace(',', '.')) || 0;
+                    vb = Number(String(vb || 0).replace(',', '.')) || 0;
+                    return inventorySort.dir === 'asc' ? va - vb : vb - va;
+                }
+                const cmp = String(va || '').localeCompare(String(vb || ''), 'id', { numeric: true, sensitivity: 'base' });
+                return inventorySort.dir === 'asc' ? cmp : -cmp;
             });
 
             document.getElementById('inventory-result-count').textContent = `Menampilkan ${filtered.length} data`;
             const tbody = document.getElementById('inventory-tbody');
-            tbody.innerHTML = filtered.map(a => `
-                <tr class="hover:bg-slate-50">
-                    <td class="py-3 px-4 font-mono text-xs font-semibold text-slate-700">${a.code}</td>
-                    <td class="py-3 px-4 font-medium text-slate-900">${a.name}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${a.category}</td>
-                    <td class="py-3 px-4 text-xs text-slate-600">${a.location}</td>
-                    <td class="py-3 px-4">
-                        <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${a.status === 'BAIK' ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${a.status}</span>
-                    </td>
-                    <td class="py-3 px-4 text-right whitespace-nowrap">
-                        <button onclick="openAssetModal('${a.id}')" class="text-brand-600 hover:underline text-xs font-semibold mr-2">Edit</button>
-                        <button onclick="moveToMusnah('${a.id}')" class="text-purple-600 hover:underline text-xs font-semibold">Musnahkan</button>
-                    </td>
-                </tr>
-            `).join('') || '<tr><td colspan="6" class="py-8 text-center text-slate-400">Tidak ada data aset.</td></tr>';
+
+            tbody.innerHTML = filtered.map(a => {
+                const statusNorm = String(a.status || '').toUpperCase();
+                const isOk = statusNorm !== 'RUSAK' && a.category !== 'RUSAK';
+                const serial = a.serial || a.serialNumber || '-';
+                const acqDate = a.acqDate || a.tanggalPerolehan || '-';
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">${a.code || '-'}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${a.category || '-'}</td>
+                        <td class="py-3 px-3 font-medium text-slate-900 min-w-[200px]">${a.name || '-'}</td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${serial}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${acqDate}</td>
+                        <td class="py-3 px-3 text-xs text-slate-700 text-right tabular-nums whitespace-nowrap">${formatRupiah(a.cost)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-700 text-right tabular-nums whitespace-nowrap">${formatQty(a.qty)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${a.location || '-'}</td>
+                        <td class="py-3 px-3 text-center whitespace-nowrap">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isOk ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                                ${isOk ? 'OK' : 'RUSAK'}
+                            </span>
+                        </td>
+                        <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <button onclick="openAssetModal('${a.id}')" title="Edit" class="text-brand-600 hover:text-brand-800 mr-2">
+                                <i class="fa-regular fa-pen-to-square"></i>
+                            </button>
+                            <button onclick="moveToMusnah('${a.id}')" title="Musnahkan" class="text-rose-600 hover:text-rose-800">
+                                <i class="fa-regular fa-trash-can"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('') || '<tr><td colspan="10" class="py-8 text-center text-slate-400">Tidak ada data aset.</td></tr>';
         }
 
         function openAssetModal(id = '') {
@@ -804,16 +973,24 @@
                 if (!a) return;
                 document.getElementById('asset-modal-title').textContent = 'Edit Aset Utility';
                 document.getElementById('asset-id').value = a.id;
-                document.getElementById('asset-code').value = a.code;
-                document.getElementById('asset-name').value = a.name;
-                document.getElementById('asset-category').value = a.category;
-                document.getElementById('asset-location').value = a.location;
-                document.getElementById('asset-status').value = a.status;
+                document.getElementById('asset-code').value = a.code || '';
+                document.getElementById('asset-name').value = a.name || '';
+                document.getElementById('asset-category').value = a.category || 'CPU';
+                document.getElementById('asset-serial').value = a.serial || a.serialNumber || '';
+                document.getElementById('asset-acq-date').value = a.acqDate || a.tanggalPerolehan || '';
+                document.getElementById('asset-cost').value = a.cost ?? '';
+                document.getElementById('asset-qty').value = a.qty ?? '';
+                document.getElementById('asset-location').value = a.location || '';
+                document.getElementById('asset-status').value = String(a.status || '').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK';
             } else {
                 document.getElementById('asset-modal-title').textContent = 'Tambah Aset Utility';
                 document.getElementById('asset-id').value = '';
                 document.getElementById('asset-code').value = '';
                 document.getElementById('asset-name').value = '';
+                document.getElementById('asset-serial').value = '';
+                document.getElementById('asset-acq-date').value = '';
+                document.getElementById('asset-cost').value = '';
+                document.getElementById('asset-qty').value = '';
                 document.getElementById('asset-location').value = '';
                 document.getElementById('asset-status').value = 'BAIK';
             }
@@ -831,6 +1008,10 @@
                 code: document.getElementById('asset-code').value.trim(),
                 name: document.getElementById('asset-name').value.trim(),
                 category: document.getElementById('asset-category').value,
+                serial: document.getElementById('asset-serial').value.trim(),
+                acqDate: document.getElementById('asset-acq-date').value,
+                cost: Number(document.getElementById('asset-cost').value) || 0,
+                qty: Number(document.getElementById('asset-qty').value) || 0,
                 location: document.getElementById('asset-location').value.trim(),
                 status: document.getElementById('asset-status').value
             };
@@ -900,11 +1081,15 @@
                     rows.forEach((r, i) => {
                         appData.assets.unshift({
                             id: String(Date.now() + i),
-                            code: String(r.code || r.Kode || `IMP-${i + 1}`),
-                            name: String(r.name || r.Nama || 'Aset Import'),
-                            category: String(r.category || r.Kategori || 'CPU').toUpperCase(),
-                            location: String(r.location || r.Lokasi || 'Kantor'),
-                            status: String(r.status || r.Status || 'BAIK').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK'
+                            code: String(r.code || r.Kode || r['No Aktiva'] || r['NO AKTIVA'] || `IMP-${i + 1}`),
+                            name: String(r.name || r.Nama || r['Nama Barang'] || r['NAMA BARANG'] || 'Aset Import'),
+                            category: String(r.category || r.Kategori || r.KATEGORI || 'CPU').toUpperCase(),
+                            serial: String(r.serial || r.serialNumber || r['Serial Number'] || r['SERIAL NUMBER'] || ''),
+                            acqDate: String(r.acqDate || r.tanggalPerolehan || r['Tgl Perolehan'] || r['TGL PEROLEHAN'] || ''),
+                            cost: Number(String(r.cost || r.Biaya || r['Biaya (Rp)'] || r['BIAYA (RP)'] || 0).replace(/[^\d.-]/g, '')) || 0,
+                            qty: Number(String(r.qty || r.Jumlah || r['Jml Tercatat'] || r['JML TERCATAT'] || 0).replace(',', '.')) || 0,
+                            location: String(r.location || r.Lokasi || r.LOKASI || 'Kantor'),
+                            status: String(r.status || r.Status || r.Kondisi || r.KONDISI || 'BAIK').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK'
                         });
                     });
                     addHistory('IMPORT', `Import ${rows.length} data aset dari Excel`);

@@ -33,6 +33,110 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+
+        /* Dark Mode upgrade untuk halaman utama (Header, Cards, Pills, Buttons, Table, Nav) */
+        html.dark body {
+            background: radial-gradient(circle at top left, #0f1d3d 0%, #060b16 48%, #020617 100%) !important;
+            color: #e2e8f0;
+        }
+        html.dark header {
+            background: rgba(10, 17, 32, 0.88) !important;
+            backdrop-filter: blur(14px);
+            border-color: rgba(148, 163, 184, 0.14) !important;
+            box-shadow: 0 8px 30px -12px rgba(0, 0, 0, 0.65);
+        }
+        html.dark #app-shell > main .bg-white {
+            background: linear-gradient(180deg, rgba(15, 23, 42, 0.94) 0%, rgba(11, 18, 34, 0.96) 100%) !important;
+            border-color: rgba(148, 163, 184, 0.15) !important;
+            box-shadow: 0 18px 40px -24px rgba(0, 0, 0, 0.85) !important;
+        }
+        html.dark #app-shell > main .bg-slate-50,
+        html.dark #app-shell > main .bg-slate-100 {
+            background-color: rgba(30, 41, 59, 0.72) !important;
+            border-color: rgba(148, 163, 184, 0.18) !important;
+        }
+        /* Category filter pills & counter badges */
+        html.dark #category-filter-pills button:not(.bg-brand-600) {
+            background-color: rgba(15, 23, 42, 0.85) !important;
+            border-color: rgba(148, 163, 184, 0.2) !important;
+            color: #cbd5e1 !important;
+        }
+        html.dark #category-filter-pills button:not(.bg-brand-600):hover {
+            background-color: rgba(30, 41, 59, 0.95) !important;
+            border-color: rgba(96, 165, 250, 0.45) !important;
+            color: #f8fafc !important;
+        }
+        html.dark #category-filter-pills button:not(.bg-brand-600) span {
+            background-color: rgba(30, 41, 59, 0.95) !important;
+            color: #94a3b8 !important;
+        }
+        /* Action buttons subtle depth */
+        html.dark #tab-inventory .shadow-sm {
+            box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.7) !important;
+        }
+        /* Table styling in dark mode */
+        html.dark thead tr {
+            background: linear-gradient(90deg, #1e293b 0%, #172554 100%) !important;
+        }
+        html.dark thead th {
+            color: #e2e8f0 !important;
+            border-bottom: 1px solid rgba(148, 163, 184, 0.2);
+        }
+        html.dark tbody {
+            border-color: rgba(148, 163, 184, 0.1) !important;
+        }
+        html.dark tbody tr {
+            border-color: rgba(148, 163, 184, 0.1) !important;
+            transition: background-color 0.15s ease;
+        }
+        html.dark tbody tr:hover {
+            background-color: rgba(30, 41, 59, 0.65) !important;
+        }
+        /* Status badges OK / RUSAK */
+        html.dark .bg-emerald-50 {
+            background-color: rgba(16, 185, 129, 0.16) !important;
+            color: #6ee7b7 !important;
+            border: 1px solid rgba(52, 211, 153, 0.28);
+        }
+        html.dark .bg-rose-50 {
+            background-color: rgba(244, 63, 94, 0.16) !important;
+            color: #fda4af !important;
+            border: 1px solid rgba(251, 113, 133, 0.28);
+        }
+        /* Floating pill nav bawah di desktop & mobile */
+        html.dark #app-shell > div.fixed.bottom-5,
+        html.dark #app-shell > nav.fixed.bottom-0 {
+            background: rgba(10, 17, 32, 0.92) !important;
+            backdrop-filter: blur(16px);
+            border-color: rgba(148, 163, 184, 0.18) !important;
+            box-shadow: 0 20px 45px -12px rgba(0, 0, 0, 0.85) !important;
+        }
+        html.dark #app-shell > div.fixed.bottom-5 button:not(.bg-brand-600) {
+            color: #94a3b8 !important;
+        }
+        html.dark #app-shell > div.fixed.bottom-5 button:not(.bg-brand-600):hover {
+            background-color: rgba(30, 41, 59, 0.8) !important;
+            color: #f8fafc !important;
+        }
+        /* Modals in dark mode */
+        html.dark #asset-modal > div,
+        html.dark #musnah-modal > div,
+        html.dark #edit-user-modal > div {
+            background-color: #0f172a !important;
+            border: 1px solid rgba(148, 163, 184, 0.18);
+            color: #e2e8f0;
+        }
+        html.dark #asset-modal .border-slate-100,
+        html.dark #musnah-modal .border-slate-100,
+        html.dark #edit-user-modal .border-slate-100 {
+            border-color: rgba(148, 163, 184, 0.14) !important;
+        }
+        html.dark #asset-modal h3,
+        html.dark #musnah-modal h3,
+        html.dark #edit-user-modal h3 {
+            color: #f8fafc !important;
+        }
+
         /* Dark Mode override menyeluruh untuk komponen Tailwind bg-white */
         html.dark body {
             background-color: #020617;

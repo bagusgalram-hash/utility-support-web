@@ -55,6 +55,26 @@ html.dark #app-shell > div.fixed.bottom-5 {
     background-color: rgba(15, 23, 42, 0.95) !important;
     border-color: #334155 !important;
 }
+        html.dark #app-shell > main .text-slate-900,
+        html.dark #app-shell > main .text-slate-800,
+        html.dark header .text-slate-900 {
+            color: #f8fafc !important;
+        }
+        html.dark #app-shell > main .text-slate-700,
+        html.dark #app-shell > main .text-slate-600 {
+            color: #cbd5e1 !important;
+        }
+        html.dark tbody tr:hover {
+            background-color: #1e293b !important;
+        }
+        html.dark input,
+        html.dark select,
+        html.dark textarea {
+            background-color: #0f172a !important;
+            border-color: #334155 !important;
+            color: #f8fafc !important;
+            color-scheme: dark;
+        }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -106,7 +126,7 @@ html.dark #app-shell > div.fixed.bottom-5 {
 
     <!-- MAIN APP -->
     <div id="app-shell" class="hidden flex-col min-h-screen">
-        <!-- Top Header -->
+       <!-- Top Header -->
         <header class="sticky top-0 z-30 bg-white border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 min-w-0">
                 <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -134,16 +154,6 @@ html.dark #app-shell > div.fixed.bottom-5 {
                 </button>
             </div>
         </header>
-                
-                <button onclick="pullFromGitHub(false)" id="sync-badge"
-                    class="px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition"
-                    title="Klik untuk tarik data terbaru dari GitHub">
-                    <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
-                    <span id="sync-text">Local Mode</span>
-                </button>
-            </div>
-        </header>
-
         <!-- Content Area -->
         <main class="flex-1 max-w-7xl w-full mx-auto p-4 pb-24 sm:pb-24 space-y-6">
 
@@ -1458,7 +1468,7 @@ const THEME_STORAGE_KEY = 'utility_support_theme_v1';
             applyTheme(saved || (prefersDark ? 'dark' : 'light'));
         }
 
-        // Init session
+       // Init session
         (function init() {
             initTheme();
             try {
@@ -1470,16 +1480,6 @@ const THEME_STORAGE_KEY = 'utility_support_theme_v1';
                 }
             } catch {}
         })();
-        // Init session
-        (function init() {
-            try {
-                const savedSession = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
-                if (savedSession && savedSession.username) {
-                    currentUser = savedSession;
-                    enterApp();
-                    pullFromGitHub(true);
-                }
-            } catch {}
         })();
     </script>
 </body>

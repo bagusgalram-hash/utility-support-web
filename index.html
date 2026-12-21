@@ -373,28 +373,7 @@
                             <div id="recent-activity" class="space-y-3 text-sm"></div>
                         </div>
 
-                        <div id="token-copy-bar" class="rounded-xl border border-slate-700/80 bg-slate-900/80 p-3.5 space-y-2.5">
-                            <div class="flex items-center justify-between gap-2">
-                                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-key text-amber-400"></i> GitHub Token
-                                </span>
-                                <button type="button" onclick="toggleTokenVisibility()" id="token-eye-btn"
-                                    class="text-[11px] text-slate-400 hover:text-slate-200 flex items-center gap-1 transition">
-                                    <i id="token-eye-icon" class="fa-regular fa-eye"></i>
-                                    <span id="token-eye-label">Tampilkan</span>
-                                </button>
-                            </div>
-                            <div class="flex items-center gap-2">
-                                <input type="password" id="github-token-bar-input" readonly value=""
-                                    class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs font-mono text-slate-200 select-all outline-none">
-                                <button type="button" onclick="copyGitHubToken()" id="copy-token-btn"
-                                    class="px-3.5 py-2 rounded-lg bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0 transition shadow-sm">
-                                    <i id="copy-token-icon" class="fa-regular fa-copy"></i>
-                                    <span id="copy-token-label">Copy</span>
-                                </button>
-                            </div>
                         </div>
-                    </div>
                 </div>
             </section>
 
@@ -530,52 +509,6 @@
             <!-- TAB 4: SETTING -->
             <section id="tab-setting" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- GitHub Sync Config -->
-                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
-                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
-                            <i class="fa-brands fa-github text-slate-800 text-lg"></i> Koneksi Database GitHub
-                        </h2>
-                        <form onsubmit="handleSaveGitHubConfig(event)" class="space-y-3">
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">GitHub Username / Git ID</label>
-                                    <input type="text" id="gh-owner" required placeholder="bagusgalram-hash"
-                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Repository</label>
-                                    <input type="text" id="gh-repo" required placeholder="utility-support-db"
-                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Branch</label>
-                                    <input type="text" id="gh-branch" value="main"
-                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                                </div>
-                                <div>
-                                    <label class="block text-xs font-semibold text-slate-600 mb-1">Path File JSON</label>
-                                    <input type="text" id="gh-path" value="utility_data.json"
-                                        class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                                </div>
-                            </div>
-                            <div>
-                                <label class="block text-xs font-semibold text-slate-600 mb-1">Personal Access Token (PAT)</label>
-                                <input type="password" id="gh-token" value="" placeholder="ghp_xxxxxxxxxxxx"
-                                    class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
-                            </div>
-                            <div class="flex flex-wrap gap-2 pt-1">
-                                <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">
-                                    Simpan &amp; Tes Koneksi
-                                </button>
-                                <button type="button" onclick="pullFromGitHub(false)" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">
-                                    Tarik Data (Pull)
-                                </button>
-                            </div>
-                        </form>
-                    </div>
-
                     <!-- Akun Saya -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -595,7 +528,7 @@
                             <div>
                                 <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
                                 <div class="relative">
-                                    <input type="password" id="set-auth-pass" required minlength="3" placeholder="Minimal 3 karakter"
+                                    <input type="password" id="set-auth-pass" required minlength="8" placeholder="Minimal 8 karakter"
                                         class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                                     <button type="button" onclick="togglePasswordVisibility('set-auth-pass', this)"
                                         class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -625,7 +558,7 @@
                         <input type="text" id="reg-username" required placeholder="Username baru"
                             class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
                         <div class="relative">
-                            <input type="password" id="reg-password" required minlength="3" placeholder="Minimal 3 karakter"
+                            <input type="password" id="reg-password" required minlength="8" placeholder="Minimal 8 karakter"
                                 class="w-full pl-3 pr-9 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none focus:border-brand-600">
                             <button type="button" onclick="togglePasswordVisibility('reg-password', this)"
                                 class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -778,7 +711,7 @@
                 <p class="text-xs text-slate-500">User: <strong id="edit-user-label" class="text-slate-800"></strong></p>
                 <div>
                     <label class="block text-xs font-semibold text-slate-600 mb-1">Password Baru</label>
-                    <input type="password" id="edit-user-pass" required minlength="3" placeholder="Minimal 3 karakter"
+                    <input type="password" id="edit-user-pass" required minlength="8" placeholder="Minimal 8 karakter"
                         class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -822,7 +755,8 @@
         let activeTab = 'ringkasan';
         let inventorySort = { key: 'code', dir: 'asc' };
 
-        const DEFAULT_GH_TOKEN = '__GH_PAT__';
+        const API_URL = 'https://NAMA-WORKER.SUBDOMAIN.workers.dev'; // ganti dengan URL Worker
+        const AUTH_KEY = 'utility_support_auth_v1';
         let syncConfig = loadSyncConfig();
         let appData = loadLocalData();
 
@@ -856,47 +790,20 @@
             applyTheme(saved || (prefersDark ? 'dark' : 'light'));
         }
 
-        function getInjectedToken() {
-            return (DEFAULT_GH_TOKEN && !DEFAULT_GH_TOKEN.startsWith('__GH_')) ? DEFAULT_GH_TOKEN.trim() : '';
+        function setAuth(username, password) {
+            sessionStorage.setItem(AUTH_KEY, 'Basic ' + base64EncodeUtf8(username + ':' + password));
         }
 
-        function consumeHashToken() {
-            const hash = window.location.hash || '';
-            const match = hash.match(/(?:^|[&#])pat=([^&]+)/i);
-            if (!match) return '';
-            const token = decodeURIComponent(match[1]).trim();
-            if (token && window.history && window.history.replaceState) {
-                const cleanUrl = window.location.pathname + window.location.search;
-                window.history.replaceState(null, '', cleanUrl);
-            }
-            return token;
+        function authHeaders() {
+            return { 'Authorization': sessionStorage.getItem(AUTH_KEY) || '', 'Content-Type': 'application/json' };
         }
 
         function loadSyncConfig() {
-            const hashToken = consumeHashToken();
-            const fallbackToken = hashToken || getInjectedToken();
-            try {
-                const raw = JSON.parse(localStorage.getItem(STORAGE_GH_KEY) || '{}');
-                const cfg = {
-                    owner: raw.owner || 'bagusgalram-hash',
-                    repo: raw.repo || 'utility-support-db',
-                    branch: raw.branch || 'main',
-                    path: raw.path || 'utility_data.json',
-                    token: hashToken || raw.token || fallbackToken,
-                    sha: raw.sha || ''
-                };
-                if (hashToken) {
-                    localStorage.setItem(STORAGE_GH_KEY, JSON.stringify(cfg));
-                }
-                return cfg;
-            } catch {
-                return { owner: 'bagusgalram-hash', repo: 'utility-support-db', branch: 'main', path: 'utility_data.json', token: fallbackToken, sha: '' };
-            }
+            localStorage.removeItem(STORAGE_GH_KEY); // hapus token lama di perangkat
+            return { sha: '' };
         }
 
-        function saveSyncConfig() {
-            localStorage.setItem(STORAGE_GH_KEY, JSON.stringify(syncConfig));
-        }
+        function saveSyncConfig() {}
 
         function normalizeUsersList(rawUsers) {
             const list = Array.isArray(rawUsers) && rawUsers.length > 0 ? rawUsers : [...DEFAULT_USERS];
@@ -968,28 +875,30 @@
             return currentUser && currentUser.role === 'admin';
         }
 
-        function handleLogin(event) {
+        async function handleLogin(event) {
             event.preventDefault();
             const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
             const password = document.getElementById('login-password').value || '';
 
-            appData.users = normalizeUsersList(appData.users);
-            const found = appData.users.find(u => u.username === username && u.password === password);
-
-            const isDefaultAdmin = username === 'admin' && password === 'admin123';
-            if (!found && !isDefaultAdmin) {
-                showToast('Username atau password salah.', 'error');
+            setAuth(username, password);
+            currentUser = { username, role: 'user', name: username };
+            const res = await fetch(API_URL, { headers: authHeaders() }).catch(() => null);
+            if (!res || (!res.ok && res.status !== 404)) {
+                sessionStorage.removeItem(AUTH_KEY);
+                currentUser = null;
+                showToast(res && res.status === 401 ? 'Username atau password salah.' : 'Gagal terhubung ke server.', 'error');
                 return;
             }
-
-            currentUser = found ? { ...found } : { username: 'admin', password: '123', role: 'admin', name: 'Administrator' };
+            await pullFromGitHub(true);
+            const found = normalizeUsersList(appData.users).find(u => u.username === username);
+            currentUser = found ? { ...found } : { username, role: username === 'admin' ? 'admin' : 'user', name: username };
             sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
             enterApp();
-            pullFromGitHub(true);
         }
 
         function logout() {
             sessionStorage.removeItem(SESSION_KEY);
+            sessionStorage.removeItem(AUTH_KEY);
             currentUser = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('flex');
@@ -1007,7 +916,6 @@
                 renderUserBadge,
                 populateCategorySelect,
                 fillSettingsInputs,
-                syncTokenBarInput,
                 renderAll
             ];
             for (const fn of steps) {
@@ -1045,11 +953,6 @@
         }
 
         function fillSettingsInputs() {
-            document.getElementById('gh-owner').value = syncConfig.owner || '';
-            document.getElementById('gh-repo').value = syncConfig.repo || '';
-            document.getElementById('gh-branch').value = syncConfig.branch || 'main';
-            document.getElementById('gh-path').value = syncConfig.path || 'utility_data.json';
-            document.getElementById('gh-token').value = syncConfig.token || getInjectedToken();
             if (currentUser) {
                 document.getElementById('set-auth-user').value = currentUser.username;
                 document.getElementById('set-auth-pass').value = '';
@@ -1457,7 +1360,7 @@
             const role = document.getElementById('reg-role').value === 'admin' ? 'admin' : 'user';
 
             if (!username) return showToast('Username wajib diisi.', 'error');
-            if (password.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+            if (password.length < 8) return showToast('Password minimal 8 karakter.', 'error');
 
             appData.users = normalizeUsersList(appData.users);
             if (appData.users.some(u => u.username === username)) {
@@ -1505,7 +1408,7 @@
             renderUsersList();
             renderHistory();
             showToast(`Password "${targetUser}" diperbarui.`, 'success');
-            pushToGitHub(`Reset password ${targetUser}`, true);
+            pushToGitHub(`Reset password ${targetUser}`, true).then(ok => { if (ok && currentUser.username === targetUser) setAuth(targetUser, newPass); });
         }
 
         function deleteUser(username) {
@@ -1545,7 +1448,7 @@
             renderHistory();
             document.getElementById('set-auth-pass').value = '';
             showToast('Kredensial diperbarui.', 'success');
-            pushToGitHub(`Update auth ${newUser}`, true);
+            pushToGitHub(`Update auth ${newUser}`, true).then(ok => { if (ok) setAuth(newUser, newPass); });
         }
 
         // GITHUB AUTO-SYNC
@@ -1570,19 +1473,6 @@
             }
         }
 
-        function handleSaveGitHubConfig(e) {
-            e.preventDefault();
-            syncConfig.owner = document.getElementById('gh-owner').value.trim();
-            syncConfig.repo = document.getElementById('gh-repo').value.trim();
-            syncConfig.branch = document.getElementById('gh-branch').value.trim() || 'main';
-            syncConfig.path = document.getElementById('gh-path').value.trim() || 'utility_data.json';
-            syncConfig.token = document.getElementById('gh-token').value.trim();
-            syncConfig.sha = '';
-            saveSyncConfig();
-            syncTokenBarInput();
-            pullFromGitHub(false);
-        }
-
         function base64EncodeUtf8(str) {
             const bytes = new TextEncoder().encode(str);
             let binary = '';
@@ -1600,15 +1490,15 @@
 
         async function pullFromGitHub(silent = false) {
             const cfg = syncConfig;
-            if (!cfg.owner || !cfg.repo || !cfg.token) {
+            if (!sessionStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
             }
             setSyncStatus('syncing', 'Syncing...');
             try {
-                const url = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodeURIComponent(cfg.path)}?ref=${encodeURIComponent(cfg.branch || 'main')}`;
+                const url = API_URL;
                 const res = await fetch(url, {
-                    headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    headers: authHeaders()
                 });
                 if (res.status === 404) {
                     cfg.sha = '';
@@ -1644,7 +1534,7 @@
 
         async function pushToGitHub(message = 'Update Utility Support data', silent = false) {
             const cfg = syncConfig;
-            if (!cfg.owner || !cfg.repo || !cfg.token) {
+            if (!sessionStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
             }
@@ -1658,26 +1548,22 @@
                     history: appData.history,
                     users: normalizeUsersList(appData.users)
                 };
-                const apiUrl = `https://api.github.com/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodeURIComponent(cfg.path)}`;
+                const apiUrl = API_URL;
                 if (!cfg.sha) {
-                    const check = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.branch || 'main')}`, {
-                        headers: { 'Authorization': `Bearer ${cfg.token}`, 'Accept': 'application/vnd.github+json' }
+                    const check = await fetch(apiUrl, {
+                        headers: authHeaders()
                     });
                     if (check.ok) {
                         const j = await check.json();
                         cfg.sha = j.sha || '';
                     }
                 }
-                const body = { message, content: base64EncodeUtf8(JSON.stringify(payload, null, 2)), branch: cfg.branch || 'main' };
+                const body = { message, content: base64EncodeUtf8(JSON.stringify(payload, null, 2)) };
                 if (cfg.sha) body.sha = cfg.sha;
 
                 const res = await fetch(apiUrl, {
                     method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${cfg.token}`,
-                        'Accept': 'application/vnd.github+json',
-                        'Content-Type': 'application/json'
-                    },
+                    headers: authHeaders(),
                     body: JSON.stringify(body)
                 });
                 if (res.status === 409) {
@@ -1699,63 +1585,7 @@
             }
         }
 
-                function syncTokenBarInput() {
-            const bar = document.getElementById('token-copy-bar');
-            const input = document.getElementById('github-token-bar-input');
-            const token = (syncConfig && syncConfig.token) ? syncConfig.token : getInjectedToken();
-            if (input) input.value = token || '';
-            if (bar) bar.classList.toggle('hidden', !token);
-        }
-
-        function toggleTokenVisibility() {
-            const input = document.getElementById('github-token-bar-input');
-            const icon = document.getElementById('token-eye-icon');
-            const label = document.getElementById('token-eye-label');
-            if (!input) return;
-            const isHidden = input.type === 'password';
-            input.type = isHidden ? 'text' : 'password';
-            if (icon) icon.className = isHidden ? 'fa-regular fa-eye-slash' : 'fa-regular fa-eye';
-            if (label) label.textContent = isHidden ? 'Sembunyikan' : 'Tampilkan';
-        }
-
-        async function copyGitHubToken() {
-            const input = document.getElementById('github-token-bar-input');
-            const icon = document.getElementById('copy-token-icon');
-            const label = document.getElementById('copy-token-label');
-            const val = input ? input.value : '';
-            if (!val) return;
-
-            let copied = false;
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    await navigator.clipboard.writeText(val);
-                    copied = true;
-                }
-            } catch {}
-
-            if (!copied && input) {
-                const prevType = input.type;
-                input.type = 'text';
-                input.select();
-                input.setSelectionRange(0, val.length);
-                try { copied = document.execCommand('copy'); } catch {}
-                input.type = prevType;
-            }
-
-            if (copied) {
-                showToast('Token GitHub berhasil disalin.', 'success');
-                if (icon) icon.className = 'fa-solid fa-check';
-                if (label) label.textContent = 'Tersalin';
-                setTimeout(() => {
-                    if (icon) icon.className = 'fa-regular fa-copy';
-                    if (label) label.textContent = 'Copy';
-                }, 1800);
-            } else {
-                showToast('Gagal menyalin otomatis, silakan blok & copy manual.', 'error');
-            }
-        }
-
-        // Init session
+                // Init session
         (function init() {
             initTheme();
             try {

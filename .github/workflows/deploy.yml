@@ -3,14 +3,22 @@ name: Deploy Utility Support
 on:
   push:
     branches: [ "main" ]
+  workflow_dispatch:
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
 jobs:
-  deploy:
+  build-and-deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -21,18 +29,31 @@ jobs:
           mkdir -p dist
           cp index.html dist/index.html
 
-      - name: Inject PAT for deploy artifact
+      - name: Inject PAT at build time
         env:
           GH_PAT: ${{ secrets.GH_PAT }}
         run: |
           python - <<'EOF'
           import os
-          p = "dist/index.html"
-          with open(p, "r", encoding="utf-8") as f:
-              s = f.read()
-          s = s.replace("__GH_PAT__", os.environ["GH_PAT"])
-          with open(p, "w", encoding="utf-8") as f:
-              f.write(s)
+          token = os.environ.get("GH_PAT", "").strip()
+          if not token:
+              raise SystemExit("GH_PAT secret is empty")
+          path = "dist/index.html"
+          with open(path, "r", encoding="utf-8") as f:
+              content = f.read()
+          content = content.replace("__GH_PAT__", token)
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(content)
           EOF
 
-      # ... lanjutkan dengan step upload artifact / deploy ...
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

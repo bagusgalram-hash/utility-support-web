@@ -10,6 +10,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -284,6 +285,9 @@
                     class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-700 active:scale-[0.99] text-white font-semibold text-sm shadow-lg shadow-brand-600/25 transition flex items-center justify-center gap-2">
                     <i class="fa-solid fa-right-to-bracket"></i> Masuk Aplikasi
                 </button>
+                <p class="login-hint text-xs text-center text-slate-400 pt-2">
+                    Default: <span class="font-mono text-slate-600">admin</span> / <span class="font-mono text-slate-600">admin123</span>
+                </p>
             </form>
         </div>
     </div>
@@ -752,7 +756,7 @@
         let activeTab = 'ringkasan';
         let inventorySort = { key: 'code', dir: 'asc' };
 
-        const API_URL = 'https://utility-support-api.bagusgalram.workers.dev/'; // ganti dengan URL Worker
+        const API_URL = 'https://NAMA-WORKER.SUBDOMAIN.workers.dev'; // ganti dengan URL Worker
         const AUTH_KEY = 'utility_support_auth_v1';
         let syncConfig = loadSyncConfig();
         let appData = loadLocalData();
@@ -1268,11 +1272,51 @@
             document.getElementById('musnah-modal').classList.add('hidden');
         }
 
-        function exportToExcel() {
-            const ws = XLSX.utils.json_to_sheet(appData.assets);
-            const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, 'Inventory');
-            XLSX.writeFile(wb, `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`);
+        async function exportToExcel() {
+            if (typeof ExcelJS === 'undefined') return showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error');
+            const wb = new ExcelJS.Workbook();
+            const ws = wb.addWorksheet('Inventory', { views: [{ state: 'frozen', ySplit: 1 }] });
+            ws.columns = [
+                { header: 'No Aktiva', width: 14 },
+                { header: 'Kategori', width: 32 },
+                { header: 'Nama Barang', width: 58 },
+                { header: 'Serial Number', width: 34 },
+                { header: 'Tanggal Perolehan', width: 20 },
+                { header: 'Biaya (Rp)', width: 14 },
+                { header: 'Jml Tercatat', width: 14 },
+                { header: 'Lokasi', width: 22 },
+                { header: 'Kondisi', width: 12 }
+            ];
+            appData.assets.forEach(a => ws.addRow([
+                a.code || '', a.category || '', a.name || '', a.serial || '',
+                a.acqDate || '-', Number(a.cost) || 0, Number(a.qty) || 0,
+                a.location || '', a.status === 'RUSAK' ? 'RUSAK' : 'OKE'
+            ]));
+
+            const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+            const border = { top: thin, left: thin, bottom: thin, right: thin };
+            ws.eachRow((row, n) => {
+                row.eachCell({ includeEmpty: true }, cell => {
+                    cell.border = border;
+                    cell.font = { name: 'Calibri', size: 11, bold: n === 1, color: { argb: n === 1 ? 'FFFFFFFF' : 'FF000000' } };
+                    if (n === 1) {
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF203864' } };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    }
+                });
+            });
+            ws.getRow(1).height = 22;
+            ws.autoFilter = { from: 'A1', to: 'I1' };
+
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
             showToast('Export Excel berhasil.', 'success');
         }
 
@@ -1292,7 +1336,7 @@
                             name: String(r.name || r.Nama || r['Nama Barang'] || r['NAMA BARANG'] || 'Aset Import'),
                             category: String(r.category || r.Kategori || r.KATEGORI || 'CPU').toUpperCase(),
                             serial: String(r.serial || r.serialNumber || r['Serial Number'] || r['SERIAL NUMBER'] || ''),
-                            acqDate: String(r.acqDate || r.tanggalPerolehan || r['Tgl Perolehan'] || r['TGL PEROLEHAN'] || ''),
+                            acqDate: String(r.acqDate || r.tanggalPerolehan || r['Tanggal Perolehan'] || r['Tgl Perolehan'] || r['TGL PEROLEHAN'] || ''),
                             cost: Number(String(r.cost || r.Biaya || r['Biaya (Rp)'] || r['BIAYA (RP)'] || 0).replace(/[^\d.-]/g, '')) || 0,
                             qty: Number(String(r.qty || r.Jumlah || r['Jml Tercatat'] || r['JML TERCATAT'] || 0).replace(',', '.')) || 0,
                             location: String(r.location || r.Lokasi || r.LOKASI || 'Kantor'),

@@ -11,6 +11,8 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -238,6 +240,23 @@
             color: #fda4af !important;
         }
     </style>
+    <style>
+        /* Label QR (cetak) */
+        #label-sheet { display: none; }
+        .lbl { width: 63mm; height: 36mm; box-sizing: border-box; border: .2mm dashed #999; padding: 2.5mm; display: flex; gap: 2.5mm; align-items: center; break-inside: avoid; color: #000; background: #fff; font-family: Arial, sans-serif; }
+        .lbl .qr { width: 26mm; height: 26mm; flex: none; }
+        .lbl .qr svg { width: 100%; height: 100%; display: block; }
+        .lbl .t { min-width: 0; overflow: hidden; }
+        .lbl .c { font: 700 10pt/1.1 monospace; word-break: break-all; }
+        .lbl .n { font-size: 7.5pt; line-height: 1.15; margin-top: 1mm; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+        .lbl .l { font-size: 6.5pt; margin-top: 1mm; color: #333; }
+        @page { size: A4; margin: 8mm; }
+        @media print {
+            body.printing-labels > *:not(#label-sheet) { display: none !important; }
+            body.printing-labels { background: #fff !important; }
+            body.printing-labels #label-sheet { display: grid !important; grid-template-columns: repeat(3, 63mm); justify-content: center; }
+        }
+    </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
@@ -406,6 +425,12 @@
                     <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                         <i class="fa-solid fa-file-export"></i> Export Excel
                     </button>
+                    <button onclick="printLabels(lastFiltered.map(a => a.id))" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-qrcode"></i> Cetak Label QR
+                    </button>
+                    <button onclick="openScanner()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-camera"></i> Scan QR
+                    </button>
                     <button onclick="openMusnahModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                         <i class="fa-solid fa-box-archive"></i> History Musnah (<span id="musnah-btn-count">0</span>)
                     </button>
@@ -510,6 +535,17 @@
             <!-- TAB 4: SETTING -->
             <section id="tab-setting" class="hidden space-y-6">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Cadangan Data -->
+                    <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-3">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i class="fa-solid fa-database text-brand-600"></i> Cadangan Data
+                        </h2>
+                        <p class="text-sm text-slate-500">Salinan data disimpan di folder <span class="font-mono">backup/</span> pada repo database (12 terakhir). Cadangan otomatis mengikuti jadwal Cron di Cloudflare; admin juga bisa membuatnya sekarang.</p>
+                        <button id="btn-backup" onclick="backupSekarang()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-cloud-arrow-up"></i> Backup sekarang
+                        </button>
+                    </div>
+
                     <!-- Akun Saya -->
                     <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
                         <div class="flex items-center justify-between">
@@ -689,6 +725,31 @@
         </div>
     </div>
 
+    <div id="label-sheet"></div>
+
+    <!-- MODAL SCAN QR -->
+    <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-camera text-sky-600"></i> Scan QR Aset</h3>
+                <button onclick="closeScanner()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-4 space-y-3 overflow-y-auto">
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-square">
+                    <video id="scan-video" class="w-full h-full object-cover" playsinline muted></video>
+                    <div class="absolute inset-10 border-2 border-white/70 rounded-xl pointer-events-none"></div>
+                </div>
+                <canvas id="scan-canvas" class="hidden"></canvas>
+                <p id="scan-status" class="text-xs text-slate-500 text-center">Arahkan kamera ke QR label aset.</p>
+                <div id="scan-result" class="hidden"></div>
+                <div class="flex gap-2">
+                    <input id="scan-manual" type="text" placeholder="Atau ketik No Aktiva" onkeydown="if(event.key==='Enter'){event.preventDefault();scanManual();}" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                    <button onclick="scanManual()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">Cari</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- MODAL HISTORY MUSNAH -->
     <div id="musnah-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
@@ -748,13 +809,14 @@
         const THEME_STORAGE_KEY = 'utility_support_theme_v1';
 
         const DEFAULT_USERS = [
-            { username: 'admin', password: '123', role: 'admin', name: 'Administrator', createdAt: new Date().toISOString() }
+            { username: 'admin', password: '', role: 'admin', name: 'Administrator', createdAt: new Date().toISOString() }
         ];
 
         let currentUser = null;
         let activeCategory = 'SEMUA';
         let activeTab = 'ringkasan';
         let inventorySort = { key: 'code', dir: 'asc' };
+        let lastFiltered = [];
 
         const API_URL = 'https://utility-support-api.bagusgalram.workers.dev';
         const AUTH_KEY = 'utility_support_auth_v1';
@@ -791,12 +853,36 @@
             applyTheme(saved || (prefersDark ? 'dark' : 'light'));
         }
 
-        function setAuth(username, password) {
-            sessionStorage.setItem(AUTH_KEY, 'Basic ' + base64EncodeUtf8(username + ':' + password));
+        function setToken(token) {
+            localStorage.setItem(AUTH_KEY, 'Bearer ' + token);
+        }
+
+        function requestLogin(username, password) {
+            return fetch(`${API_URL}/login`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ username, password })
+            });
+        }
+
+        async function refreshLogin(username, password) {
+            try {
+                const r = await requestLogin(username, password);
+                if (r.ok) setToken((await r.json()).token);
+            } catch {}
+        }
+
+        function handleSessionExpired() {
+            showToast('Sesi berakhir. Silakan login ulang.', 'error');
+            logout();
+        }
+
+        function esc(v) {
+            return String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
 
         function authHeaders() {
-            return { 'Authorization': sessionStorage.getItem(AUTH_KEY) || '', 'Content-Type': 'application/json' };
+            return { 'Authorization': localStorage.getItem(AUTH_KEY) || '', 'Content-Type': 'application/json' };
         }
 
         function loadSyncConfig() {
@@ -881,25 +967,25 @@
             const username = (document.getElementById('login-username').value || '').trim().toLowerCase();
             const password = document.getElementById('login-password').value || '';
 
-            setAuth(username, password);
-            currentUser = { username, role: 'user', name: username };
-            const res = await fetch(API_URL, { headers: authHeaders() }).catch(() => null);
-            if (!res || (!res.ok && res.status !== 404)) {
-                sessionStorage.removeItem(AUTH_KEY);
-                currentUser = null;
-                showToast(res && res.status === 401 ? 'Username atau password salah.' : 'Gagal terhubung ke server.', 'error');
-                return;
-            }
+            let res = null;
+            try { res = await requestLogin(username, password); } catch {}
+            if (!res) return showToast('Gagal terhubung ke server.', 'error');
+            if (res.status === 401) return showToast('Username atau password salah.', 'error');
+            if (!res.ok) return showToast(`Gagal terhubung ke server (HTTP ${res.status}).`, 'error');
+
+            const login = await res.json();
+            setToken(login.token);
+            currentUser = { username, role: login.role || 'user', name: username };
             await pullFromGitHub(true);
             const found = normalizeUsersList(appData.users).find(u => u.username === username);
-            currentUser = found ? { ...found } : { username, role: username === 'admin' ? 'admin' : 'user', name: username };
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            currentUser = found ? { ...found, role: login.role || found.role } : { username, role: login.role || 'user', name: username };
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
             enterApp();
         }
 
         function logout() {
-            sessionStorage.removeItem(SESSION_KEY);
-            sessionStorage.removeItem(AUTH_KEY);
+            localStorage.removeItem(SESSION_KEY);
+            localStorage.removeItem(AUTH_KEY);
             currentUser = null;
             document.getElementById('app-shell').classList.add('hidden');
             document.getElementById('app-shell').classList.remove('flex');
@@ -1141,6 +1227,7 @@
                 return inventorySort.dir === 'asc' ? cmp : -cmp;
             });
 
+            lastFiltered = filtered;
             document.getElementById('inventory-result-count').textContent = `Menampilkan ${filtered.length} data`;
             const tbody = document.getElementById('inventory-tbody');
 
@@ -1151,20 +1238,23 @@
                 const acqDate = a.acqDate || a.tanggalPerolehan || '-';
                 return `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">${a.code || '-'}</td>
-                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${a.category || '-'}</td>
-                        <td class="py-3 px-3 font-medium text-slate-900 min-w-[200px]">${a.name || '-'}</td>
-                        <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${serial}</td>
-                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${acqDate}</td>
+                        <td class="py-3 px-3 font-mono text-xs font-semibold text-slate-800 whitespace-nowrap">${esc(a.code || '-')}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${esc(a.category || '-')}</td>
+                        <td class="py-3 px-3 font-medium text-slate-900 min-w-[200px]">${esc(a.name || '-')}</td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-600 whitespace-nowrap">${esc(serial)}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${esc(acqDate)}</td>
                         <td class="py-3 px-3 text-xs text-slate-700 text-right tabular-nums whitespace-nowrap">${formatRupiah(a.cost)}</td>
                         <td class="py-3 px-3 text-xs text-slate-700 text-right tabular-nums whitespace-nowrap">${formatQty(a.qty)}</td>
-                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${a.location || '-'}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600 whitespace-nowrap">${esc(a.location || '-')}</td>
                         <td class="py-3 px-3 text-center whitespace-nowrap">
                             <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${isOk ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
                                 ${isOk ? 'OK' : 'RUSAK'}
                             </span>
                         </td>
                         <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <button onclick="printLabels(['${a.id}'])" title="Cetak label QR" class="text-slate-500 hover:text-slate-800 mr-2">
+                                <i class="fa-solid fa-qrcode"></i>
+                            </button>
                             <button onclick="openAssetModal('${a.id}')" title="Edit" class="text-brand-600 hover:text-brand-800 mr-2">
                                 <i class="fa-regular fa-pen-to-square"></i>
                             </button>
@@ -1260,8 +1350,8 @@
             list.innerHTML = appData.musnah.map(m => `
                 <div class="py-3 flex items-center justify-between gap-3">
                     <div>
-                        <p class="font-semibold text-slate-800">${m.code} — ${m.name}</p>
-                        <p class="text-xs text-slate-500">${m.category} • ${m.location} • ${m.musnahAt}</p>
+                        <p class="font-semibold text-slate-800">${esc(m.code)} — ${esc(m.name)}</p>
+                        <p class="text-xs text-slate-500">${esc(m.category)} • ${esc(m.location)} • ${esc(m.musnahAt)}</p>
                     </div>
                 </div>
             `).join('') || '<p class="text-slate-400 text-center py-6">Belum ada history musnah.</p>';
@@ -1363,10 +1453,10 @@
             list.innerHTML = items.map(h => `
                 <div class="py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
                     <div>
-                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold mr-2">${h.type}</span>
-                        <span class="text-slate-800">${h.desc}</span>
+                        <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[11px] font-bold mr-2">${esc(h.type)}</span>
+                        <span class="text-slate-800">${esc(h.desc)}</span>
                     </div>
-                    <span class="text-xs text-slate-400">${h.user} • ${h.time}</span>
+                    <span class="text-xs text-slate-400">${esc(h.user)} • ${esc(h.time)}</span>
                 </div>
             `).join('') || '<p class="text-slate-400 py-6 text-center">Belum ada riwayat.</p>';
         }
@@ -1378,8 +1468,8 @@
             appData.users = normalizeUsersList(appData.users);
             tbody.innerHTML = appData.users.map(u => `
                 <tr>
-                    <td class="py-2.5 px-4 font-mono text-xs font-semibold">${u.username}</td>
-                    <td class="py-2.5 px-4">${u.name}</td>
+                    <td class="py-2.5 px-4 font-mono text-xs font-semibold">${esc(u.username)}</td>
+                    <td class="py-2.5 px-4">${esc(u.name)}</td>
                     <td class="py-2.5 px-4"><span class="px-2 py-0.5 rounded-full text-xs font-semibold ${u.role === 'admin' ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-700'}">${u.role}</span></td>
                     <td class="py-2.5 px-4 text-right whitespace-nowrap">
                         <button onclick="openEditUserModal('${u.username}')" class="text-brand-600 hover:underline text-xs font-semibold mr-3">Reset Pass</button>
@@ -1441,7 +1531,7 @@
             u.password = newPass;
             if (currentUser && currentUser.username === targetUser) {
                 currentUser.password = newPass;
-                sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+                localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
             }
             addHistory('USER', `Admin mereset password user: ${targetUser}`);
             saveLocalData();
@@ -1449,7 +1539,7 @@
             renderUsersList();
             renderHistory();
             showToast(`Password "${targetUser}" diperbarui.`, 'success');
-            pushToGitHub(`Reset password ${targetUser}`, true).then(ok => { if (ok && currentUser.username === targetUser) setAuth(targetUser, newPass); });
+            pushToGitHub(`Reset password ${targetUser}`, true).then(ok => { if (ok && currentUser.username === targetUser) refreshLogin(targetUser, newPass); });
         }
 
         function deleteUser(username) {
@@ -1480,7 +1570,7 @@
             appData.users[idx].username = newUser;
             appData.users[idx].password = newPass;
             currentUser = { ...appData.users[idx] };
-            sessionStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
+            localStorage.setItem(SESSION_KEY, JSON.stringify(currentUser));
 
             addHistory('AUTH', `Memperbarui kredensial akun: ${newUser}`);
             saveLocalData();
@@ -1489,7 +1579,7 @@
             renderHistory();
             document.getElementById('set-auth-pass').value = '';
             showToast('Kredensial diperbarui.', 'success');
-            pushToGitHub(`Update auth ${newUser}`, true).then(ok => { if (ok) setAuth(newUser, newPass); });
+            pushToGitHub(`Update auth ${newUser}`, true).then(ok => { if (ok) refreshLogin(newUser, newPass); });
         }
 
         // GITHUB AUTO-SYNC
@@ -1531,7 +1621,7 @@
 
         async function pullFromGitHub(silent = false) {
             const cfg = syncConfig;
-            if (!sessionStorage.getItem(AUTH_KEY)) {
+            if (!localStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
             }
@@ -1541,6 +1631,7 @@
                 const res = await fetch(url, {
                     headers: authHeaders()
                 });
+                if (res.status === 401) { handleSessionExpired(); return false; }
                 if (res.status === 404) {
                     cfg.sha = '';
                     saveSyncConfig();
@@ -1575,7 +1666,7 @@
 
         async function pushToGitHub(message = 'Update Utility Support data', silent = false) {
             const cfg = syncConfig;
-            if (!sessionStorage.getItem(AUTH_KEY)) {
+            if (!localStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
             }
@@ -1594,6 +1685,7 @@
                     const check = await fetch(apiUrl, {
                         headers: authHeaders()
                     });
+                    if (check.status === 401) { handleSessionExpired(); return false; }
                     if (check.ok) {
                         const j = await check.json();
                         cfg.sha = j.sha || '';
@@ -1607,6 +1699,7 @@
                     headers: authHeaders(),
                     body: JSON.stringify(body)
                 });
+                if (res.status === 401) { handleSessionExpired(); return false; }
                 if (res.status === 409) {
                     cfg.sha = '';
                     saveSyncConfig();
@@ -1616,6 +1709,8 @@
                 const result = await res.json();
                 cfg.sha = result.content?.sha || cfg.sha;
                 saveSyncConfig();
+                appData.users = appData.users.map(u => ({ ...u, password: '' })); // password hanya dikirim sekali
+                saveLocalData();
                 setSyncStatus('synced', 'Synced');
                 if (!silent) showToast('Auto-sync ke GitHub berhasil.', 'success');
                 return true;
@@ -1626,11 +1721,211 @@
             }
         }
 
+
+        // ===== LABEL QR =====
+        function qrSvg(text) {
+            const q = qrcode(0, 'M');
+            q.addData(String(text));
+            q.make();
+            return q.createSvgTag(4, 0);
+        }
+
+        function printLabels(ids) {
+            if (typeof qrcode === 'undefined') return showToast('Library QR belum termuat. Periksa koneksi internet.', 'error');
+            if (/; wv\)/.test(navigator.userAgent)) return showToast('Cetak label dilakukan dari browser komputer, bukan dari aplikasi Android.', 'info');
+            const list = (ids || []).map(id => appData.assets.find(a => a.id === id)).filter(a => a && a.code);
+            if (!list.length) return showToast('Tidak ada aset untuk dicetak.', 'error');
+            if (list.length > 300 && !confirm(`Cetak ${list.length} label sekaligus?`)) return;
+
+            const sheet = document.getElementById('label-sheet');
+            sheet.innerHTML = list.map(a => `
+                <div class="lbl">
+                    <div class="qr">${qrSvg(a.code)}</div>
+                    <div class="t">
+                        <div class="c">${esc(a.code)}</div>
+                        <div class="n">${esc(a.name)}</div>
+                        <div class="l">${esc(a.location || '')}</div>
+                    </div>
+                </div>`).join('');
+            document.body.classList.add('printing-labels');
+            const done = () => {
+                document.body.classList.remove('printing-labels');
+                sheet.innerHTML = '';
+                window.removeEventListener('afterprint', done);
+            };
+            window.addEventListener('afterprint', done);
+            setTimeout(() => window.print(), 150);
+        }
+
+        // ===== SCAN QR =====
+        let scanStream = null, scanTimer = 0, scanActive = false, scanCurrentId = '', scanCurrentCode = '';
+
+        function setScanStatus(text, isError = false) {
+            const el = document.getElementById('scan-status');
+            el.textContent = text;
+            el.className = 'text-xs text-center ' + (isError ? 'text-rose-600 font-semibold' : 'text-slate-500');
+        }
+
+        async function openScanner() {
+            document.getElementById('scan-modal').classList.remove('hidden');
+            document.getElementById('scan-result').classList.add('hidden');
+            document.getElementById('scan-manual').value = '';
+            if (typeof jsQR === 'undefined') return setScanStatus('Library pemindai belum termuat. Periksa koneksi internet.', true);
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return setScanStatus('Kamera tidak didukung di perangkat atau browser ini.', true);
+            try {
+                scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                const v = document.getElementById('scan-video');
+                v.srcObject = scanStream;
+                await v.play();
+                setScanStatus('Arahkan kamera ke QR label aset.');
+                scanActive = true;
+                scanLoop();
+            } catch {
+                setScanStatus('Kamera tidak bisa diakses. Izinkan akses kamera, atau ketik No Aktiva di bawah.', true);
+            }
+        }
+
+        function closeScanner() {
+            scanActive = false;
+            clearTimeout(scanTimer);
+            if (scanStream) scanStream.getTracks().forEach(t => t.stop());
+            scanStream = null;
+            document.getElementById('scan-video').srcObject = null;
+            document.getElementById('scan-modal').classList.add('hidden');
+        }
+
+        function scanLoop() {
+            if (!scanActive) return;
+            const v = document.getElementById('scan-video');
+            if (v.readyState >= 2 && v.videoWidth) {
+                const c = document.getElementById('scan-canvas');
+                const scale = Math.min(1, 640 / v.videoWidth);
+                c.width = Math.round(v.videoWidth * scale);
+                c.height = Math.round(v.videoHeight * scale);
+                const ctx = c.getContext('2d', { willReadFrequently: true });
+                ctx.drawImage(v, 0, 0, c.width, c.height);
+                const img = ctx.getImageData(0, 0, c.width, c.height);
+                const code = jsQR(img.data, c.width, c.height, { inversionAttempts: 'dontInvert' });
+                if (code && code.data) {
+                    scanActive = false;
+                    if (navigator.vibrate) navigator.vibrate(80);
+                    showScanResult(code.data.trim());
+                    return;
+                }
+            }
+            scanTimer = setTimeout(scanLoop, 120);
+        }
+
+        function findAssetByScan(text) {
+            const t = String(text || '').trim().toLowerCase();
+            if (!t) return null;
+            return appData.assets.find(a => String(a.code || '').trim().toLowerCase() === t)
+                || appData.assets.find(a => String(a.serial || a.serialNumber || '').trim().toLowerCase() === t) || null;
+        }
+
+        function scanManual() {
+            const t = document.getElementById('scan-manual').value.trim();
+            if (!t) return;
+            scanActive = false;
+            clearTimeout(scanTimer);
+            showScanResult(t);
+        }
+
+        function showScanResult(text) {
+            const box = document.getElementById('scan-result');
+            const a = findAssetByScan(text);
+            scanCurrentCode = text;
+            scanCurrentId = a ? a.id : '';
+            const btn = 'px-3 py-2 rounded-xl text-sm font-semibold ';
+            if (!a) {
+                setScanStatus('QR terbaca.');
+                box.innerHTML = `
+                    <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800">Kode <b class="font-mono">${esc(text)}</b> tidak ditemukan di data aset.</div>
+                    <div class="flex gap-2 mt-2">
+                        <button onclick="scanAgain()" class="${btn}bg-slate-100 hover:bg-slate-200 text-slate-700">Scan lagi</button>
+                        <button onclick="scanAddNew()" class="${btn}bg-brand-600 hover:bg-brand-700 text-white">Tambah aset dengan kode ini</button>
+                    </div>`;
+            } else {
+                const rusak = String(a.status || '').toUpperCase() === 'RUSAK' || a.category === 'RUSAK';
+                setScanStatus('Aset ditemukan.');
+                box.innerHTML = `
+                    <div class="p-3 rounded-xl border border-slate-200 text-sm space-y-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-bold text-slate-900">${esc(a.code)}</span>
+                            <span class="px-2.5 py-1 rounded-full text-xs font-semibold ${rusak ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-700'}">${rusak ? 'RUSAK' : 'OK'}</span>
+                        </div>
+                        <div class="font-medium text-slate-800">${esc(a.name)}</div>
+                        <div class="text-xs text-slate-500">${esc(a.category || '-')} • ${esc(a.location || '-')}</div>
+                        <div class="text-xs text-slate-500">Serial: <span class="font-mono">${esc(a.serial || a.serialNumber || '-')}</span></div>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-2">
+                        <button onclick="scanToggleStatus()" class="${btn}${rusak ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white">${rusak ? 'Tandai Baik' : 'Tandai Rusak'}</button>
+                        <button onclick="scanEdit()" class="${btn}bg-brand-600 hover:bg-brand-700 text-white">Edit</button>
+                        <button onclick="scanAgain()" class="${btn}bg-slate-100 hover:bg-slate-200 text-slate-700">Scan lagi</button>
+                    </div>`;
+            }
+            box.classList.remove('hidden');
+        }
+
+        function scanAgain() {
+            document.getElementById('scan-result').classList.add('hidden');
+            document.getElementById('scan-manual').value = '';
+            if (scanStream) {
+                setScanStatus('Arahkan kamera ke QR label aset.');
+                scanActive = true;
+                scanLoop();
+            }
+        }
+
+        function scanToggleStatus() {
+            const a = appData.assets.find(x => x.id === scanCurrentId);
+            if (!a) return;
+            const rusak = String(a.status || '').toUpperCase() === 'RUSAK';
+            a.status = rusak ? 'BAIK' : 'RUSAK';
+            addHistory('EDIT', `Scan: status ${a.code} menjadi ${a.status}`);
+            saveLocalData();
+            renderAll();
+            showScanResult(scanCurrentCode);
+            showToast(`Status ${a.code}: ${a.status}.`, 'success');
+            pushToGitHub(`Scan status ${a.code}`, true);
+        }
+
+        function scanEdit() {
+            const id = scanCurrentId;
+            closeScanner();
+            openAssetModal(id);
+        }
+
+        function scanAddNew() {
+            const code = scanCurrentCode;
+            closeScanner();
+            openAssetModal('');
+            document.getElementById('asset-code').value = code;
+        }
+
+        // ===== BACKUP =====
+        async function backupSekarang() {
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat membuat backup.', 'error');
+            const btn = document.getElementById('btn-backup');
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_URL}/backup`, { method: 'POST', headers: authHeaders() });
+                if (res.status === 401) return handleSessionExpired();
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+                showToast(`Backup dibuat: ${j.name}`, 'success');
+            } catch (err) {
+                showToast(`Backup gagal: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
                 // Init session
         (function init() {
             initTheme();
             try {
-                const savedSession = JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null');
+                const savedSession = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
                 if (savedSession && savedSession.username) {
                     currentUser = savedSession;
                     enterApp();

@@ -257,6 +257,12 @@
             body.printing-labels { background: #fff !important; }
             body.printing-labels #label-sheet { display: grid !important; grid-template-columns: repeat(3, 63mm); justify-content: center; }
         }
+        html.dark #repair-modal > div, html.dark #opname-modal > div, html.dark #scan-modal > div {
+            background-color: #0f172a !important; border: 1px solid rgba(148, 163, 184, 0.18); color: #e2e8f0;
+        }
+        html.dark #repair-modal .border-slate-100, html.dark #opname-modal .border-slate-100, html.dark #scan-modal .border-slate-100,
+        html.dark #repair-modal .divide-slate-100 > *, html.dark #opname-modal .divide-slate-100 > * { border-color: rgba(148, 163, 184, 0.14) !important; }
+        html.dark #repair-modal h3, html.dark #opname-modal h3, html.dark #scan-modal h3 { color: #f8fafc !important; }
     </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
@@ -425,6 +431,9 @@
                     </label>
                     <button onclick="exportToExcel()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                         <i class="fa-solid fa-file-export"></i> Export Excel
+                    </button>
+                    <button onclick="openOpnameModal()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                        <i class="fa-solid fa-clipboard-check"></i> Stock Opname
                     </button>
                     <button onclick="printLabels(lastFiltered.map(a => a.id))" class="px-4 py-2.5 rounded-xl bg-slate-700 hover:bg-slate-800 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                         <i class="fa-solid fa-qrcode"></i> Cetak Label QR
@@ -718,11 +727,95 @@
                         </select>
                     </div>
                 </div>
+                <div class="pt-3 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-xs font-semibold text-slate-600">Foto aset</label>
+                        <div id="asset-photo-actions" class="flex gap-2">
+                            <button type="button" onclick="openPhotoCamera()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold disabled:opacity-50"><i class="fa-solid fa-camera"></i> Ambil foto</button>
+                            <button type="button" onclick="document.getElementById('photo-file').click()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold disabled:opacity-50"><i class="fa-solid fa-image"></i> Galeri</button>
+                        </div>
+                    </div>
+                    <input type="file" id="photo-file" accept="image/*" multiple class="hidden" onchange="handlePhotoFiles(this)">
+                    <div id="asset-photos" class="grid grid-cols-4 gap-2"></div>
+                    <p id="asset-photos-hint" class="text-xs text-slate-400 mt-1"></p>
+                </div>
                 <div class="flex justify-end gap-2 pt-3">
                     <button type="button" onclick="closeAssetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL FOTO: KAMERA & PENAMPIL -->
+    <div id="photo-cam-modal" class="hidden fixed inset-0 bg-black flex flex-col" style="z-index:70">
+        <video id="photo-cam-video" class="flex-1 min-h-0 w-full object-contain" playsinline muted></video>
+        <div class="p-4 flex justify-center gap-3 bg-black">
+            <button type="button" onclick="closePhotoCamera()" class="px-5 py-3 rounded-xl bg-slate-700 text-white text-sm font-semibold">Batal</button>
+            <button type="button" onclick="snapPhoto()" class="px-6 py-3 rounded-xl bg-white text-slate-900 text-sm font-bold"><i class="fa-solid fa-camera"></i> Ambil</button>
+        </div>
+    </div>
+    <div id="photo-viewer" class="hidden fixed inset-0 bg-black/90 flex items-center justify-center p-3" style="z-index:80" onclick="this.classList.add('hidden')">
+        <img id="photo-viewer-img" alt="Foto aset" class="max-w-full max-h-full rounded-lg">
+    </div>
+
+    <!-- MODAL RIWAYAT PERBAIKAN -->
+    <div id="repair-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-screwdriver-wrench text-amber-600"></i> Riwayat Perbaikan</h3>
+                <button onclick="closeRepairModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div>
+                    <div id="repair-asset" class="text-sm font-semibold text-slate-900"></div>
+                    <div id="repair-summary" class="text-xs text-slate-500 mt-0.5"></div>
+                </div>
+                <form onsubmit="saveRepair(event)" class="space-y-3 p-3 rounded-xl border border-slate-200">
+                    <input type="hidden" id="repair-id">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal rusak</label>
+                            <input type="date" id="repair-damaged" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal selesai</label>
+                            <input type="date" id="repair-finished" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Biaya (Rp)</label>
+                            <input type="number" id="repair-cost" min="0" step="1" placeholder="0" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">Teknisi</label>
+                            <input type="text" id="repair-tech" placeholder="Nama teknisi / vendor" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+                        <input type="text" id="repair-note" placeholder="Kerusakan / tindakan" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    </div>
+                    <div class="flex justify-end gap-2">
+                        <button type="button" onclick="resetRepairForm()" class="px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Reset</button>
+                        <button type="submit" id="repair-submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Tambah catatan</button>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Catatan tanpa tanggal selesai menandai aset RUSAK. Saat tanggal selesai diisi, aset otomatis kembali BAIK.</p>
+                </form>
+                <div id="repair-list" class="divide-y divide-slate-100 text-sm"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL STOCK OPNAME -->
+    <div id="opname-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-2 sm:p-4">
+        <div class="bg-white w-full max-w-3xl rounded-2xl shadow-xl overflow-hidden h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-amber-600"></i> Stock Opname</h3>
+                <button onclick="closeOpnameModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="opname-body" class="flex-1 min-h-0 flex flex-col"></div>
         </div>
     </div>
 
@@ -732,7 +825,7 @@
     <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-camera text-sky-600"></i> Scan QR / Barcode</h3>
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-camera text-sky-600"></i> <span id="scan-title">Scan QR / Barcode</span></h3>
                 <button onclick="closeScanner()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 space-y-3 overflow-y-auto">
@@ -917,6 +1010,7 @@
                             { id: '3', code: 'UTL-003', name: 'UPS Server Rack', category: 'UPS', serial: '-', acqDate: '', cost: 0, qty: 1, location: 'Server Room', status: 'RUSAK' }
                         ],
                         musnah: [],
+                        opnames: [],
                         history: [{ time: new Date().toLocaleString('id-ID'), type: 'INIT', desc: 'Inisialisasi data Utility Support', user: 'system' }],
                         users: [...DEFAULT_USERS]
                     };
@@ -924,11 +1018,12 @@
                 return {
                     assets: Array.isArray(raw.assets) ? raw.assets : [],
                     musnah: Array.isArray(raw.musnah) ? raw.musnah : [],
+                    opnames: Array.isArray(raw.opnames) ? raw.opnames : [],
                     history: Array.isArray(raw.history) ? raw.history : [],
                     users: normalizeUsersList(raw.users)
                 };
             } catch {
-                return { assets: [], musnah: [], history: [], users: [...DEFAULT_USERS] };
+                return { assets: [], musnah: [], opnames: [], history: [], users: [...DEFAULT_USERS] };
             }
         }
 
@@ -1253,6 +1348,9 @@
                             </span>
                         </td>
                         <td class="py-3 px-3 text-right whitespace-nowrap">
+                            <button onclick="openRepairModal('${a.id}')" title="Riwayat perbaikan" class="text-amber-600 hover:text-amber-800 mr-2">
+                                <i class="fa-solid fa-screwdriver-wrench"></i>
+                            </button>
                             <button onclick="printLabels(['${a.id}'])" title="Cetak label QR" class="text-slate-500 hover:text-slate-800 mr-2">
                                 <i class="fa-solid fa-qrcode"></i>
                             </button>
@@ -1296,6 +1394,7 @@
                 document.getElementById('asset-location').value = '';
                 document.getElementById('asset-status').value = 'BAIK';
             }
+            renderPhotoSection();
         }
 
         function closeAssetModal() {
@@ -1320,7 +1419,7 @@
 
             if (id) {
                 const idx = appData.assets.findIndex(x => x.id === id);
-                if (idx !== -1) appData.assets[idx] = payload;
+                if (idx !== -1) appData.assets[idx] = { ...appData.assets[idx], ...payload };
                 addHistory('EDIT', `Mengubah aset ${payload.code} (${payload.name})`);
             } else {
                 appData.assets.unshift(payload);
@@ -1399,6 +1498,19 @@
             ws.getRow(1).height = 22;
             ws.autoFilter = { from: 'A1', to: 'I1' };
 
+            const repairRows = [];
+            appData.assets.forEach(a => (a.repairs || []).forEach(r => repairRows.push([
+                a.code || '', a.name || '', r.damaged || '-', r.finished || 'Sedang diperbaiki', Number(r.cost) || 0, r.tech || '', r.note || ''
+            ])));
+            if (repairRows.length) {
+                const wr = wb.addWorksheet('Perbaikan');
+                wr.columns = [
+                    { header: 'No Aktiva', width: 14 }, { header: 'Nama Barang', width: 56 }, { header: 'Tanggal Rusak', width: 16 },
+                    { header: 'Tanggal Selesai', width: 20 }, { header: 'Biaya (Rp)', width: 14 }, { header: 'Teknisi', width: 24 }, { header: 'Catatan', width: 40 }
+                ];
+                repairRows.forEach(r => wr.addRow(r));
+                styleSheet(wr);
+            }
             const buf = await wb.xlsx.writeBuffer();
             const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
             const a = document.createElement('a');
@@ -1650,6 +1762,7 @@
                 appData = {
                     assets: Array.isArray(remote.assets) ? remote.assets : appData.assets,
                     musnah: Array.isArray(remote.musnah) ? remote.musnah : appData.musnah,
+                    opnames: Array.isArray(remote.opnames) ? remote.opnames : (appData.opnames || []),
                     history: Array.isArray(remote.history) ? remote.history : appData.history,
                     users: remoteUsers
                 };
@@ -1678,6 +1791,7 @@
                     updatedBy: currentUser?.username || 'system',
                     assets: appData.assets,
                     musnah: appData.musnah,
+                    opnames: appData.opnames || [],
                     history: appData.history,
                     users: normalizeUsersList(appData.users)
                 };
@@ -1723,6 +1837,677 @@
         }
 
 
+        // ===== UTIL TAMBAHAN =====
+        function todayLocal() {
+            const d = new Date();
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        function fmtDate(iso) {
+            if (!iso) return '-';
+            const [y, m, d] = String(iso).slice(0, 10).split('-');
+            return y && m && d ? `${esc(d)}/${esc(m)}/${esc(y)}` : esc(iso);
+        }
+
+        const rp = v => 'Rp ' + (Number(v) || 0).toLocaleString('id-ID');
+
+        function styleSheet(ws) {
+            const thin = { style: 'thin', color: { argb: 'FFBFBFBF' } };
+            const border = { top: thin, left: thin, bottom: thin, right: thin };
+            ws.eachRow((row, n) => {
+                row.eachCell({ includeEmpty: true }, cell => {
+                    cell.border = border;
+                    cell.font = { name: 'Calibri', size: 11, bold: n === 1, color: { argb: n === 1 ? 'FFFFFFFF' : 'FF000000' } };
+                    if (n === 1) {
+                        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF203864' } };
+                        cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    }
+                });
+            });
+            ws.getRow(1).height = 22;
+            ws.views = [{ state: 'frozen', ySplit: 1 }];
+        }
+
+        async function downloadWorkbook(wb, filename) {
+            const buf = await wb.xlsx.writeBuffer();
+            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+
+        // ===== FOTO ASET =====
+        const MAX_PHOTOS = 4;
+        const photoCache = new Map();
+        let photoCamStream = null, photoCamAssetId = '';
+
+        async function photoUrl(path) {
+            if (photoCache.has(path)) return photoCache.get(path);
+            const res = await fetch(`${API_URL}/photo?p=${encodeURIComponent(path)}`, { headers: authHeaders() });
+            if (res.status === 401) { handleSessionExpired(); throw new Error('401'); }
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const url = URL.createObjectURL(await res.blob());
+            photoCache.set(path, url);
+            return url;
+        }
+
+        function canvasToJpegB64(source, w, h) {
+            const scale = Math.min(1, 900 / Math.max(w, h));
+            const c = document.createElement('canvas');
+            c.width = Math.round(w * scale);
+            c.height = Math.round(h * scale);
+            c.getContext('2d').drawImage(source, 0, 0, c.width, c.height);
+            let q = 0.72;
+            let d = c.toDataURL('image/jpeg', q);
+            while (d.length > 520000 && q > 0.4) { q -= 0.12; d = c.toDataURL('image/jpeg', q); }
+            return d.split(',')[1];
+        }
+
+        async function fileToJpegB64(file) {
+            try {
+                const bmp = await createImageBitmap(file);
+                return canvasToJpegB64(bmp, bmp.width, bmp.height);
+            } catch {
+                const url = URL.createObjectURL(file);
+                const img = new Image();
+                await new Promise((ok, err) => { img.onload = ok; img.onerror = err; img.src = url; });
+                const b64 = canvasToJpegB64(img, img.naturalWidth, img.naturalHeight);
+                URL.revokeObjectURL(url);
+                return b64;
+            }
+        }
+
+        function setPhotoBusy(busy) {
+            document.querySelectorAll('#asset-photo-actions button').forEach(b => b.disabled = busy);
+            const hint = document.getElementById('asset-photos-hint');
+            if (busy) hint.textContent = 'Mengunggah foto...';
+        }
+
+        function renderPhotoSection() {
+            const id = document.getElementById('asset-id').value;
+            const a = id ? appData.assets.find(x => x.id === id) : null;
+            const grid = document.getElementById('asset-photos');
+            const actions = document.getElementById('asset-photo-actions');
+            const hint = document.getElementById('asset-photos-hint');
+            if (!a) {
+                grid.innerHTML = '';
+                actions.classList.add('hidden');
+                hint.textContent = 'Simpan aset terlebih dahulu untuk menambah foto.';
+                return;
+            }
+            const photos = Array.isArray(a.photos) ? a.photos : [];
+            actions.classList.toggle('hidden', photos.length >= MAX_PHOTOS);
+            hint.textContent = `${photos.length}/${MAX_PHOTOS} foto. Foto dikompres otomatis sebelum diunggah.`;
+            grid.innerHTML = photos.map((p, i) => `
+                <div class="relative aspect-square rounded-lg overflow-hidden bg-slate-100">
+                    <img data-path="${esc(p)}" alt="Foto aset" class="w-full h-full object-cover cursor-zoom-in" onclick="viewPhoto(${i})">
+                    <button type="button" onclick="deletePhoto(${i})" title="Hapus foto" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-black/60 text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+                </div>`).join('');
+            grid.querySelectorAll('img[data-path]').forEach(img => {
+                photoUrl(img.dataset.path).then(u => { img.src = u; }).catch(() => { img.alt = 'Foto gagal dimuat'; });
+            });
+        }
+
+        async function uploadPhoto(assetId, b64) {
+            const a = appData.assets.find(x => x.id === assetId);
+            if (!a) return;
+            if ((a.photos || []).length >= MAX_PHOTOS) return showToast(`Maksimal ${MAX_PHOTOS} foto per aset.`, 'error');
+            setPhotoBusy(true);
+            try {
+                const res = await fetch(`${API_URL}/photo`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ assetId, data: b64 }) });
+                if (res.status === 401) return handleSessionExpired();
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+                a.photos = [...(a.photos || []), j.path];
+                addHistory('EDIT', `Menambah foto aset ${a.code}`);
+                saveLocalData();
+                showToast('Foto tersimpan.', 'success');
+                pushToGitHub(`Foto ${a.code}`, true);
+            } catch (err) {
+                showToast(`Gagal mengunggah foto: ${err.message}`, 'error');
+            } finally {
+                setPhotoBusy(false);
+                renderPhotoSection();
+            }
+        }
+
+        async function handlePhotoFiles(input) {
+            const id = document.getElementById('asset-id').value;
+            const files = Array.from(input.files || []);
+            input.value = '';
+            for (const f of files) {
+                const a = appData.assets.find(x => x.id === id);
+                if (!a || (a.photos || []).length >= MAX_PHOTOS) break;
+                try { await uploadPhoto(id, await fileToJpegB64(f)); }
+                catch { showToast('File gambar tidak bisa dibaca.', 'error'); }
+            }
+        }
+
+        async function openPhotoCamera() {
+            const id = document.getElementById('asset-id').value;
+            if (!id) return;
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return showToast('Kamera tidak didukung. Gunakan tombol Galeri.', 'error');
+            try {
+                photoCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+                photoCamAssetId = id;
+                const v = document.getElementById('photo-cam-video');
+                v.srcObject = photoCamStream;
+                document.getElementById('photo-cam-modal').classList.remove('hidden');
+                await v.play();
+            } catch {
+                closePhotoCamera();
+                showToast('Kamera tidak bisa diakses. Gunakan tombol Galeri.', 'error');
+            }
+        }
+
+        function closePhotoCamera() {
+            if (photoCamStream) photoCamStream.getTracks().forEach(t => t.stop());
+            photoCamStream = null;
+            document.getElementById('photo-cam-video').srcObject = null;
+            document.getElementById('photo-cam-modal').classList.add('hidden');
+        }
+
+        async function snapPhoto() {
+            const v = document.getElementById('photo-cam-video');
+            if (!v.videoWidth) return;
+            const b64 = canvasToJpegB64(v, v.videoWidth, v.videoHeight);
+            const id = photoCamAssetId;
+            closePhotoCamera();
+            await uploadPhoto(id, b64);
+        }
+
+        async function viewPhoto(idx) {
+            const a = appData.assets.find(x => x.id === document.getElementById('asset-id').value);
+            const path = a && (a.photos || [])[idx];
+            if (!path) return;
+            try {
+                document.getElementById('photo-viewer-img').src = await photoUrl(path);
+                document.getElementById('photo-viewer').classList.remove('hidden');
+            } catch { showToast('Foto gagal dimuat.', 'error'); }
+        }
+
+        async function deletePhoto(idx) {
+            const a = appData.assets.find(x => x.id === document.getElementById('asset-id').value);
+            const path = a && (a.photos || [])[idx];
+            if (!path || !confirm('Hapus foto ini?')) return;
+            try {
+                const res = await fetch(`${API_URL}/photo?p=${encodeURIComponent(path)}`, { method: 'DELETE', headers: authHeaders() });
+                if (res.status === 401) return handleSessionExpired();
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                a.photos = a.photos.filter((_, i) => i !== idx);
+                const u = photoCache.get(path);
+                if (u) { URL.revokeObjectURL(u); photoCache.delete(path); }
+                addHistory('EDIT', `Menghapus foto aset ${a.code}`);
+                saveLocalData();
+                renderPhotoSection();
+                pushToGitHub(`Hapus foto ${a.code}`, true);
+            } catch (err) {
+                showToast(`Gagal menghapus foto: ${err.message}`, 'error');
+            }
+        }
+
+        // ===== RIWAYAT PERBAIKAN =====
+        let repairAssetId = '';
+
+        function openRepairModal(id) {
+            if (!appData.assets.some(x => x.id === id)) return;
+            repairAssetId = id;
+            document.getElementById('repair-modal').classList.remove('hidden');
+            resetRepairForm();
+            renderRepairs();
+        }
+
+        function closeRepairModal() {
+            document.getElementById('repair-modal').classList.add('hidden');
+        }
+
+        function resetRepairForm() {
+            document.getElementById('repair-id').value = '';
+            document.getElementById('repair-damaged').value = todayLocal();
+            document.getElementById('repair-finished').value = '';
+            document.getElementById('repair-cost').value = '';
+            document.getElementById('repair-tech').value = '';
+            document.getElementById('repair-note').value = '';
+            document.getElementById('repair-submit').textContent = 'Tambah catatan';
+        }
+
+        function renderRepairs() {
+            const a = appData.assets.find(x => x.id === repairAssetId);
+            if (!a) return;
+            const list = (a.repairs || []).slice().sort((x, y) => String(y.damaged).localeCompare(String(x.damaged)));
+            const total = list.reduce((s, r) => s + (Number(r.cost) || 0), 0);
+            document.getElementById('repair-asset').textContent = `${a.code} — ${a.name}`;
+            document.getElementById('repair-summary').textContent = `${list.length} perbaikan • total biaya ${rp(total)}`;
+            document.getElementById('repair-list').innerHTML = list.map(r => `
+                <div class="py-3 space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-semibold text-slate-800">${fmtDate(r.damaged)} → ${r.finished ? fmtDate(r.finished) : '<span class="text-amber-600">sedang diperbaiki</span>'}</span>
+                        <span class="font-semibold text-slate-800">${rp(r.cost)}</span>
+                    </div>
+                    <div class="text-xs text-slate-500">Teknisi: ${esc(r.tech || '-')}${r.note ? ' • ' + esc(r.note) : ''}</div>
+                    <div class="flex gap-3 text-xs">
+                        ${r.finished ? '' : `<button onclick="finishRepairToday('${esc(r.id)}')" class="text-emerald-600 font-semibold">Selesai hari ini</button>`}
+                        <button onclick="editRepair('${esc(r.id)}')" class="text-brand-600 font-semibold">Edit</button>
+                        <button onclick="deleteRepair('${esc(r.id)}')" class="text-rose-600 font-semibold">Hapus</button>
+                    </div>
+                </div>`).join('') || '<p class="text-slate-400 text-center py-4">Belum ada catatan perbaikan.</p>';
+        }
+
+        function syncRepairStatus(a, justFinished) {
+            if ((a.repairs || []).some(r => !r.finished)) a.status = 'RUSAK';
+            else if (justFinished) a.status = 'BAIK';
+        }
+
+        function persistRepair(a, message, historyDesc) {
+            addHistory('EDIT', historyDesc);
+            saveLocalData();
+            renderAll();
+            renderRepairs();
+            pushToGitHub(message, true);
+        }
+
+        function saveRepair(e) {
+            e.preventDefault();
+            const a = appData.assets.find(x => x.id === repairAssetId);
+            if (!a) return;
+            const rid = document.getElementById('repair-id').value;
+            const data = {
+                damaged: document.getElementById('repair-damaged').value,
+                finished: document.getElementById('repair-finished').value,
+                cost: Number(document.getElementById('repair-cost').value) || 0,
+                tech: document.getElementById('repair-tech').value.trim(),
+                note: document.getElementById('repair-note').value.trim()
+            };
+            if (data.finished && data.finished < data.damaged) return showToast('Tanggal selesai tidak boleh sebelum tanggal rusak.', 'error');
+            a.repairs = a.repairs || [];
+            let wasOpen = true;
+            if (rid) {
+                const r = a.repairs.find(x => x.id === rid);
+                if (r) { wasOpen = !r.finished; Object.assign(r, data); }
+            } else {
+                a.repairs.unshift({ id: String(Date.now()), ...data, by: currentUser ? currentUser.username : 'system' });
+            }
+            syncRepairStatus(a, !!data.finished && wasOpen);
+            resetRepairForm();
+            showToast('Catatan perbaikan tersimpan.', 'success');
+            persistRepair(a, `Perbaikan ${a.code}`, `${rid ? 'Mengubah' : 'Mencatat'} perbaikan ${a.code} (${rp(data.cost)})`);
+        }
+
+        function editRepair(rid) {
+            const a = appData.assets.find(x => x.id === repairAssetId);
+            const r = a && (a.repairs || []).find(x => x.id === rid);
+            if (!r) return;
+            document.getElementById('repair-id').value = r.id;
+            document.getElementById('repair-damaged').value = r.damaged || '';
+            document.getElementById('repair-finished').value = r.finished || '';
+            document.getElementById('repair-cost').value = r.cost || '';
+            document.getElementById('repair-tech').value = r.tech || '';
+            document.getElementById('repair-note').value = r.note || '';
+            document.getElementById('repair-submit').textContent = 'Simpan perubahan';
+            document.getElementById('repair-damaged').scrollIntoView({ block: 'center' });
+        }
+
+        function finishRepairToday(rid) {
+            const a = appData.assets.find(x => x.id === repairAssetId);
+            const r = a && (a.repairs || []).find(x => x.id === rid);
+            if (!r) return;
+            const today = todayLocal();
+            r.finished = r.damaged && today < r.damaged ? r.damaged : today;
+            syncRepairStatus(a, true);
+            persistRepair(a, `Selesai perbaikan ${a.code}`, `Perbaikan ${a.code} selesai`);
+        }
+
+        function deleteRepair(rid) {
+            const a = appData.assets.find(x => x.id === repairAssetId);
+            if (!a || !confirm('Hapus catatan perbaikan ini?')) return;
+            a.repairs = (a.repairs || []).filter(x => x.id !== rid);
+            persistRepair(a, `Hapus perbaikan ${a.code}`, `Menghapus catatan perbaikan ${a.code}`);
+        }
+
+        // ===== STOCK OPNAME =====
+        let opnameId = '', opnameQuery = '', opnameFilter = 'all', opnamePushTimer = 0;
+        const normLoc = v => String(v || '').trim().toLowerCase();
+        const getOpname = () => (appData.opnames || []).find(s => s.id === opnameId);
+        const opnameLabel = s => s.location === '*' ? 'Semua lokasi' : s.location;
+
+        function opnameScope(s) {
+            return appData.assets.filter(a => s.location === '*' || normLoc(a.location) === normLoc(s.location));
+        }
+
+        function opnameCounts(s) {
+            const scope = opnameScope(s);
+            let ada = 0, tidak = 0;
+            scope.forEach(a => { const c = s.checks[a.id]; if (c === 'ada') ada++; else if (c === 'tidak') tidak++; });
+            return { total: scope.length, ada, tidak, belum: scope.length - ada - tidak, salah: (s.elsewhere || []).length };
+        }
+
+        function saveOpname(immediate = false) {
+            saveLocalData();
+            clearTimeout(opnamePushTimer);
+            opnamePushTimer = 0;
+            if (immediate) return pushToGitHub('Update stock opname', true);
+            opnamePushTimer = setTimeout(() => { opnamePushTimer = 0; pushToGitHub('Update stock opname', true); }, 4000);
+        }
+
+        function flushOpnamePush() {
+            if (!opnamePushTimer) return;
+            clearTimeout(opnamePushTimer);
+            opnamePushTimer = 0;
+            pushToGitHub('Update stock opname', true);
+        }
+
+        function openOpnameModal() {
+            appData.opnames = Array.isArray(appData.opnames) ? appData.opnames : [];
+            opnameId = '';
+            document.getElementById('opname-modal').classList.remove('hidden');
+            renderOpname();
+        }
+
+        function closeOpnameModal() {
+            flushOpnamePush();
+            document.getElementById('opname-modal').classList.add('hidden');
+        }
+
+        function opnameBack() {
+            flushOpnamePush();
+            opnameId = '';
+            renderOpname();
+        }
+
+        function openOpnameSession(id) {
+            opnameId = id;
+            opnameQuery = '';
+            opnameFilter = 'all';
+            renderOpname();
+        }
+
+        function renderOpname() {
+            const s = opnameId ? getOpname() : null;
+            if (!s) { opnameId = ''; return renderOpnameHome(); }
+            if (s.status === 'closed') return renderOpnameReport(s);
+            renderOpnameSession(s);
+        }
+
+        function renderOpnameHome() {
+            const body = document.getElementById('opname-body');
+            body.className = 'flex-1 min-h-0 overflow-y-auto p-5 space-y-5';
+            const locs = [...new Set(appData.assets.map(a => String(a.location || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            const sessions = [...appData.opnames].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+            body.innerHTML = `
+                <div class="p-4 rounded-xl border border-slate-200 space-y-3">
+                    <div class="font-semibold text-slate-900 text-sm">Mulai opname baru</div>
+                    <select id="opname-loc" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        <option value="*">(Semua lokasi)</option>
+                        ${locs.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('')}
+                    </select>
+                    <button onclick="startOpname()" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Mulai opname</button>
+                    <p class="text-xs text-slate-400">Cek fisik aset satu per satu, atau scan QR/barcode label untuk menandai aset ditemukan.</p>
+                </div>
+                <div>
+                    <div class="font-semibold text-slate-900 text-sm mb-2">Riwayat opname</div>
+                    <div class="divide-y divide-slate-100">
+                        ${sessions.map(s => {
+                            const sm = s.status === 'closed' ? s.summary || opnameCounts(s) : opnameCounts(s);
+                            const closed = s.status === 'closed';
+                            return `<div class="py-3 flex items-center justify-between gap-3">
+                                <div class="min-w-0">
+                                    <div class="text-sm font-semibold text-slate-800 truncate">${esc(opnameLabel(s))}</div>
+                                    <div class="text-xs text-slate-500">${fmtDate(s.date)} • ${esc(s.by || '-')} • ${sm.ada}/${sm.total} ditemukan${closed ? ` • ${sm.tidak + sm.belum} tidak ditemukan • ${sm.salah} salah lokasi` : ''}</div>
+                                </div>
+                                <div class="flex items-center gap-2 shrink-0">
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${closed ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">${closed ? 'Selesai' : 'Berjalan'}</span>
+                                    <button onclick="openOpnameSession('${esc(s.id)}')" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold">${closed ? 'Lihat' : 'Lanjutkan'}</button>
+                                </div>
+                            </div>`;
+                        }).join('') || '<p class="text-slate-400 text-sm text-center py-4">Belum ada opname.</p>'}
+                    </div>
+                </div>`;
+        }
+
+        function startOpname() {
+            const loc = document.getElementById('opname-loc').value;
+            const existing = appData.opnames.find(s => s.status === 'open' && s.location === loc);
+            if (existing) {
+                showToast('Opname untuk lokasi ini masih berjalan, dilanjutkan.', 'info');
+                return openOpnameSession(existing.id);
+            }
+            const s = {
+                id: String(Date.now()), location: loc, date: new Date().toISOString(),
+                by: currentUser ? currentUser.username : 'system', status: 'open', checks: {}, elsewhere: []
+            };
+            appData.opnames.unshift(s);
+            appData.opnames = appData.opnames.slice(0, 30);
+            addHistory('OPNAME', `Memulai stock opname ${opnameLabel(s)}`);
+            saveOpname(true);
+            openOpnameSession(s.id);
+        }
+
+        function renderOpnameSession(s) {
+            const body = document.getElementById('opname-body');
+            body.className = 'flex-1 min-h-0 flex flex-col';
+            body.innerHTML = `
+                <div class="shrink-0 p-4 border-b border-slate-100 space-y-3">
+                    <div class="flex items-center justify-between gap-2">
+                        <button onclick="opnameBack()" class="text-sm text-slate-500 hover:text-slate-800"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                        <div class="text-sm font-semibold text-slate-900 truncate">${esc(opnameLabel(s))}</div>
+                        <button onclick="openScanner('opname')" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold"><i class="fa-solid fa-camera"></i> Scan</button>
+                    </div>
+                    <div id="opname-counters" class="flex flex-wrap gap-2 text-xs"></div>
+                    <div class="flex gap-2">
+                        <input id="opname-q" type="text" value="${esc(opnameQuery)}" oninput="opnameQuery=this.value;refreshOpname()" placeholder="Cari kode / nama / serial" class="flex-1 min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-sm">
+                        <select id="opname-filter" onchange="opnameFilter=this.value;refreshOpname()" class="px-2 py-2 rounded-xl border border-slate-200 text-sm">
+                            <option value="all">Semua</option>
+                            <option value="belum">Belum dicek</option>
+                            <option value="ada">Ada</option>
+                            <option value="tidak">Tidak ada</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="opname-list" class="flex-1 min-h-0 overflow-y-auto divide-y divide-slate-100"></div>
+                <div id="opname-extra" class="shrink-0"></div>
+                <div class="shrink-0 p-4 border-t border-slate-100 flex justify-end">
+                    <button onclick="finishOpname()" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold">Selesaikan opname</button>
+                </div>`;
+            document.getElementById('opname-filter').value = opnameFilter;
+            refreshOpname();
+        }
+
+        function refreshOpname() {
+            const s = getOpname();
+            const listEl = document.getElementById('opname-list');
+            if (!s || s.status !== 'open' || !listEl) return;
+            const c = opnameCounts(s);
+            const chip = (label, n, cls) => `<span class="px-2.5 py-1 rounded-full font-semibold ${cls}">${label}: ${n}</span>`;
+            document.getElementById('opname-counters').innerHTML =
+                chip('Total', c.total, 'bg-slate-100 text-slate-700') + chip('Ada', c.ada, 'bg-emerald-50 text-emerald-700') +
+                chip('Tidak ada', c.tidak, 'bg-rose-50 text-rose-700') + chip('Belum', c.belum, 'bg-slate-100 text-slate-700') +
+                chip('Salah lokasi', c.salah, 'bg-amber-50 text-amber-700');
+
+            const q = opnameQuery.trim().toLowerCase();
+            const rows = opnameScope(s).filter(a => {
+                const st = s.checks[a.id] || 'belum';
+                if (opnameFilter !== 'all' && st !== opnameFilter) return false;
+                return !q || [a.code, a.name, a.serial].some(v => String(v || '').toLowerCase().includes(q));
+            }).sort((x, y) => String(x.code).localeCompare(String(y.code)));
+            const shown = rows.slice(0, 500);
+            const top = listEl.scrollTop;
+            listEl.innerHTML = shown.map(a => {
+                const st = s.checks[a.id];
+                return `<div class="px-4 py-2.5 flex items-center gap-3">
+                    <div class="min-w-0 flex-1">
+                        <div class="font-mono text-xs font-bold text-slate-900">${esc(a.code)}</div>
+                        <div class="text-sm text-slate-700 truncate">${esc(a.name)}</div>
+                        <div class="text-[11px] text-slate-400 truncate">${esc(a.serial || '-')} • ${esc(a.location || '-')}</div>
+                    </div>
+                    <button onclick="opnameMark('${esc(a.id)}','ada')" title="Ada" class="w-10 h-10 rounded-xl ${st === 'ada' ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-500'}"><i class="fa-solid fa-check"></i></button>
+                    <button onclick="opnameMark('${esc(a.id)}','tidak')" title="Tidak ada" class="w-10 h-10 rounded-xl ${st === 'tidak' ? 'bg-rose-600 text-white' : 'bg-slate-100 text-slate-500'}"><i class="fa-solid fa-xmark"></i></button>
+                </div>`;
+            }).join('') + (rows.length > shown.length ? `<p class="text-xs text-slate-400 text-center py-3">Menampilkan 500 dari ${rows.length}. Gunakan pencarian untuk menyaring.</p>` : '') ||
+                '<p class="text-slate-400 text-sm text-center py-6">Tidak ada aset pada filter ini.</p>';
+            listEl.scrollTop = top;
+
+            const extra = s.elsewhere || [];
+            document.getElementById('opname-extra').innerHTML = extra.length ? `
+                <div class="border-t border-slate-100 bg-amber-50/60 max-h-40 overflow-y-auto">
+                    <div class="px-4 pt-2 text-xs font-semibold text-amber-700">Ditemukan di sini tetapi tercatat di lokasi lain (${extra.length})</div>
+                    ${extra.map(e => {
+                        const a = appData.assets.find(x => x.id === e.id);
+                        return `<div class="px-4 py-1.5 flex items-center justify-between gap-2 text-xs">
+                            <span class="truncate"><span class="font-mono font-bold">${esc(a ? a.code : e.id)}</span> ${esc(a ? a.name : '')} <span class="text-slate-500">(tercatat: ${esc(e.from || '-')})</span></span>
+                            <button onclick="opnameRemoveElsewhere('${esc(e.id)}')" class="text-rose-600 font-semibold shrink-0">Hapus</button>
+                        </div>`;
+                    }).join('')}
+                </div>` : '';
+        }
+
+        function opnameMark(id, state) {
+            const s = getOpname();
+            if (!s || s.status !== 'open') return;
+            if (s.checks[id] === state) delete s.checks[id]; else s.checks[id] = state;
+            saveOpname();
+            refreshOpname();
+        }
+
+        function opnameRemoveElsewhere(id) {
+            const s = getOpname();
+            if (!s) return;
+            s.elsewhere = (s.elsewhere || []).filter(e => e.id !== id);
+            saveOpname();
+            refreshOpname();
+        }
+
+        function opnameHandleScan(text) {
+            const s = getOpname();
+            if (!s || s.status !== 'open') return;
+            const a = findAssetByScan(text);
+            if (!a) return setScanStatus(`Kode ${text} tidak ditemukan di data aset.`, true);
+            if (s.location === '*' || normLoc(a.location) === normLoc(s.location)) {
+                s.checks[a.id] = 'ada';
+                setScanStatus(`✔ ${a.code} ditandai ada.`);
+            } else {
+                if (!(s.elsewhere || []).some(e => e.id === a.id)) {
+                    s.elsewhere = [...(s.elsewhere || []), { id: a.id, from: a.location || '' }];
+                }
+                setScanStatus(`⚠ ${a.code} tercatat di "${a.location || '-'}", dicatat sebagai salah lokasi.`, true);
+            }
+            saveOpname();
+        }
+
+        function finishOpname() {
+            const s = getOpname();
+            if (!s || s.status !== 'open') return;
+            const c = opnameCounts(s);
+            const msg = c.belum > 0
+                ? `${c.belum} aset belum dicek akan dicatat sebagai TIDAK DITEMUKAN. Selesaikan opname?`
+                : 'Selesaikan opname ini?';
+            if (!confirm(msg)) return;
+            s.status = 'closed';
+            s.closedAt = new Date().toISOString();
+            s.closedBy = currentUser ? currentUser.username : 'system';
+            s.summary = c;
+            addHistory('OPNAME', `Selesai stock opname ${opnameLabel(s)}: ${c.ada}/${c.total} ditemukan, ${c.tidak + c.belum} tidak ditemukan, ${c.salah} salah lokasi`);
+            saveOpname(true);
+            renderOpname();
+        }
+
+        function renderOpnameReport(s) {
+            const body = document.getElementById('opname-body');
+            body.className = 'flex-1 min-h-0 overflow-y-auto p-5 space-y-4';
+            const sm = s.summary || opnameCounts(s);
+            const missing = opnameScope(s).filter(a => s.checks[a.id] !== 'ada');
+            const extra = s.elsewhere || [];
+            const pending = s.location !== '*' && !s.fixed && extra.some(e => {
+                const a = appData.assets.find(x => x.id === e.id);
+                return a && normLoc(a.location) !== normLoc(s.location);
+            });
+            const card = (label, n, cls) => `<div class="p-3 rounded-xl ${cls} text-center"><div class="text-xl font-bold">${n}</div><div class="text-[11px] font-semibold">${label}</div></div>`;
+            body.innerHTML = `
+                <div class="flex items-center justify-between gap-2">
+                    <button onclick="opnameBack()" class="text-sm text-slate-500 hover:text-slate-800"><i class="fa-solid fa-arrow-left"></i> Kembali</button>
+                    <div class="text-sm font-semibold text-slate-900 truncate">${esc(opnameLabel(s))} • ${fmtDate(s.date)}</div>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    ${card('Ditemukan', `${sm.ada}/${sm.total}`, 'bg-emerald-50 text-emerald-700')}
+                    ${card('Tidak ditemukan', sm.tidak + sm.belum, 'bg-rose-50 text-rose-700')}
+                    ${card('Salah lokasi', sm.salah, 'bg-amber-50 text-amber-700')}
+                    ${card('Petugas', esc(s.closedBy || s.by || '-'), 'bg-slate-100 text-slate-700')}
+                </div>
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="exportOpname('${esc(s.id)}')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold"><i class="fa-solid fa-file-excel"></i> Ekspor Excel</button>
+                    ${pending ? `<button onclick="opnameFixLocations('${esc(s.id)}')" class="px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-sm font-semibold">Perbarui lokasi aset salah lokasi</button>` : ''}
+                </div>
+                <div>
+                    <div class="text-sm font-semibold text-slate-900 mb-1">Tidak ditemukan (${missing.length})</div>
+                    <div class="divide-y divide-slate-100 text-sm">
+                        ${missing.map(a => `<div class="py-2 flex items-center justify-between gap-2"><span class="min-w-0 truncate"><span class="font-mono text-xs font-bold">${esc(a.code)}</span> ${esc(a.name)}</span><span class="text-[11px] text-slate-400 shrink-0">${s.checks[a.id] === 'tidak' ? 'dicek: tidak ada' : 'belum dicek'}</span></div>`).join('') || '<p class="text-slate-400 py-2">Semua aset ditemukan.</p>'}
+                    </div>
+                </div>
+                <div>
+                    <div class="text-sm font-semibold text-slate-900 mb-1">Ditemukan di lokasi lain (${extra.length})</div>
+                    <div class="divide-y divide-slate-100 text-sm">
+                        ${extra.map(e => {
+                            const a = appData.assets.find(x => x.id === e.id);
+                            return `<div class="py-2 flex items-center justify-between gap-2"><span class="min-w-0 truncate"><span class="font-mono text-xs font-bold">${esc(a ? a.code : e.id)}</span> ${esc(a ? a.name : '')}</span><span class="text-[11px] text-slate-400 shrink-0">tercatat: ${esc(e.from || '-')}</span></div>`;
+                        }).join('') || '<p class="text-slate-400 py-2">Tidak ada.</p>'}
+                    </div>
+                </div>`;
+        }
+
+        function opnameFixLocations(id) {
+            const s = appData.opnames.find(x => x.id === id);
+            if (!s || s.location === '*' || !confirm(`Ubah lokasi aset yang ditemukan menjadi "${s.location}"?`)) return;
+            let n = 0;
+            (s.elsewhere || []).forEach(e => {
+                const a = appData.assets.find(x => x.id === e.id);
+                if (a && normLoc(a.location) !== normLoc(s.location)) {
+                    addHistory('EDIT', `Opname: lokasi ${a.code} dari "${a.location || '-'}" ke "${s.location}"`);
+                    a.location = s.location;
+                    n++;
+                }
+            });
+            s.fixed = true;
+            saveOpname(true);
+            renderAll();
+            renderOpname();
+            showToast(`${n} lokasi aset diperbarui.`, 'success');
+        }
+
+        async function exportOpname(id) {
+            const s = appData.opnames.find(x => x.id === id);
+            if (!s) return;
+            if (typeof ExcelJS === 'undefined') return showToast('Library Excel belum termuat. Periksa koneksi internet.', 'error');
+            const wb = new ExcelJS.Workbook();
+            const ws = wb.addWorksheet('Hasil Opname');
+            ws.columns = [
+                { header: 'No Aktiva', width: 14 }, { header: 'Nama Barang', width: 56 }, { header: 'Serial Number', width: 30 },
+                { header: 'Lokasi Tercatat', width: 22 }, { header: 'Hasil', width: 40 }
+            ];
+            const kinds = [];
+            opnameScope(s).sort((x, y) => String(x.code).localeCompare(String(y.code))).forEach(a => {
+                const st = s.checks[a.id];
+                ws.addRow([a.code || '', a.name || '', a.serial || '', a.location || '', st === 'ada' ? 'DITEMUKAN' : st === 'tidak' ? 'TIDAK DITEMUKAN' : 'TIDAK DITEMUKAN (belum dicek)']);
+                kinds.push(st === 'ada' ? 0 : 1);
+            });
+            (s.elsewhere || []).forEach(e => {
+                const a = appData.assets.find(x => x.id === e.id);
+                ws.addRow([a ? a.code : '', a ? a.name : '', a ? (a.serial || '') : '', e.from || '', `DITEMUKAN DI LOKASI INI (tercatat: ${e.from || '-'})`]);
+                kinds.push(2);
+            });
+            styleSheet(ws);
+            const fills = { 1: 'FFFDE8E8', 2: 'FFFFF4D6' };
+            kinds.forEach((k, i) => {
+                if (!fills[k]) return;
+                ws.getRow(i + 2).eachCell(cell => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fills[k] } }; });
+            });
+            const slug = String(opnameLabel(s)).replace(/[^A-Za-z0-9]+/g, '_');
+            await downloadWorkbook(wb, `Opname_${slug}_${String(s.date).slice(0, 10)}.xlsx`);
+            showToast('Export opname berhasil.', 'success');
+        }
+
         // ===== LABEL QR =====
         function qrSvg(text) {
             const q = qrcode(0, 'M');
@@ -1759,7 +2544,7 @@
         }
 
         // ===== SCAN QR =====
-        let scanStream = null, scanTimer = 0, scanActive = false, scanCurrentId = '', scanCurrentCode = '';
+        let scanStream = null, scanTimer = 0, scanActive = false, scanCurrentId = '', scanCurrentCode = '', scanMode = 'normal';
 
         function setScanStatus(text, isError = false) {
             const el = document.getElementById('scan-status');
@@ -1767,7 +2552,9 @@
             el.className = 'text-xs text-center ' + (isError ? 'text-rose-600 font-semibold' : 'text-slate-500');
         }
 
-        async function openScanner() {
+        async function openScanner(mode = 'normal') {
+            scanMode = mode === 'opname' ? 'opname' : 'normal';
+            document.getElementById('scan-title').textContent = scanMode === 'opname' ? 'Scan untuk Stock Opname' : 'Scan QR / Barcode';
             document.getElementById('scan-modal').classList.remove('hidden');
             document.getElementById('scan-result').classList.add('hidden');
             document.getElementById('scan-manual').value = '';
@@ -1794,6 +2581,8 @@
             scanStream = null;
             document.getElementById('scan-video').srcObject = null;
             document.getElementById('scan-modal').classList.add('hidden');
+            scanMode = 'normal';
+            refreshOpname();
         }
 
         let barcodeDetector = null, zxReader = null, decodersReady = false;
@@ -1866,6 +2655,11 @@
                 if (text) {
                     scanActive = false;
                     if (navigator.vibrate) navigator.vibrate(80);
+                    if (scanMode === 'opname') {
+                        opnameHandleScan(text.trim());
+                        scanTimer = setTimeout(() => { if (scanStream) { scanActive = true; scanLoop(); } }, 1500);
+                        return;
+                    }
                     showScanResult(text.trim());
                     return;
                 }
@@ -1887,6 +2681,11 @@
         function scanManual() {
             const t = document.getElementById('scan-manual').value.trim();
             if (!t) return;
+            if (scanMode === 'opname') {
+                opnameHandleScan(t);
+                document.getElementById('scan-manual').value = '';
+                return;
+            }
             scanActive = false;
             clearTimeout(scanTimer);
             showScanResult(t);
@@ -1922,6 +2721,7 @@
                     <div class="flex flex-wrap gap-2 mt-2">
                         <button onclick="scanToggleStatus()" class="${btn}${rusak ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-rose-600 hover:bg-rose-700'} text-white">${rusak ? 'Tandai Baik' : 'Tandai Rusak'}</button>
                         <button onclick="scanEdit()" class="${btn}bg-brand-600 hover:bg-brand-700 text-white">Edit</button>
+                        <button onclick="scanRepair()" class="${btn}bg-amber-600 hover:bg-amber-700 text-white">Perbaikan</button>
                         <button onclick="scanAgain()" class="${btn}bg-slate-100 hover:bg-slate-200 text-slate-700">Scan lagi</button>
                     </div>`;
             }
@@ -1955,6 +2755,12 @@
             const id = scanCurrentId;
             closeScanner();
             openAssetModal(id);
+        }
+
+        function scanRepair() {
+            const id = scanCurrentId;
+            closeScanner();
+            openRepairModal(id);
         }
 
         function scanAddNew() {

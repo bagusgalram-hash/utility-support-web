@@ -13,6 +13,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js"></script>
     <script>
         tailwind.config = {
             darkMode: 'class',
@@ -429,7 +430,7 @@
                         <i class="fa-solid fa-qrcode"></i> Cetak Label QR
                     </button>
                     <button onclick="openScanner()" class="px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
-                        <i class="fa-solid fa-camera"></i> Scan QR
+                        <i class="fa-solid fa-camera"></i> Scan
                     </button>
                     <button onclick="openMusnahModal()" class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
                         <i class="fa-solid fa-box-archive"></i> History Musnah (<span id="musnah-btn-count">0</span>)
@@ -731,16 +732,16 @@
     <div id="scan-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
-                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-camera text-sky-600"></i> Scan QR Aset</h3>
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-camera text-sky-600"></i> Scan QR / Barcode</h3>
                 <button onclick="closeScanner()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div class="p-4 space-y-3 overflow-y-auto">
                 <div class="relative rounded-xl overflow-hidden bg-slate-900 aspect-square">
                     <video id="scan-video" class="w-full h-full object-cover" playsinline muted></video>
-                    <div class="absolute inset-10 border-2 border-white/70 rounded-xl pointer-events-none"></div>
+                    <div class="absolute inset-x-6 inset-y-16 border-2 border-white/70 rounded-xl pointer-events-none"></div>
                 </div>
                 <canvas id="scan-canvas" class="hidden"></canvas>
-                <p id="scan-status" class="text-xs text-slate-500 text-center">Arahkan kamera ke QR label aset.</p>
+                <p id="scan-status" class="text-xs text-slate-500 text-center">Arahkan kamera ke QR atau barcode label aset.</p>
                 <div id="scan-result" class="hidden"></div>
                 <div class="flex gap-2">
                     <input id="scan-manual" type="text" placeholder="Atau ketik No Aktiva" onkeydown="if(event.key==='Enter'){event.preventDefault();scanManual();}" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 text-sm">
@@ -1770,14 +1771,15 @@
             document.getElementById('scan-modal').classList.remove('hidden');
             document.getElementById('scan-result').classList.add('hidden');
             document.getElementById('scan-manual').value = '';
-            if (typeof jsQR === 'undefined') return setScanStatus('Library pemindai belum termuat. Periksa koneksi internet.', true);
+            if (typeof jsQR === 'undefined' && typeof ZXing === 'undefined' && !('BarcodeDetector' in window)) return setScanStatus('Library pemindai belum termuat. Periksa koneksi internet.', true);
             if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return setScanStatus('Kamera tidak didukung di perangkat atau browser ini.', true);
             try {
-                scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false });
+                scanStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+                await initDecoders();
                 const v = document.getElementById('scan-video');
                 v.srcObject = scanStream;
                 await v.play();
-                setScanStatus('Arahkan kamera ke QR label aset.');
+                setScanStatus('Arahkan kamera ke QR atau barcode label aset.');
                 scanActive = true;
                 scanLoop();
             } catch {
@@ -1794,22 +1796,77 @@
             document.getElementById('scan-modal').classList.add('hidden');
         }
 
-        function scanLoop() {
+        let barcodeDetector = null, zxReader = null, decodersReady = false;
+
+        async function initDecoders() {
+            if (decodersReady) return;
+            decodersReady = true;
+            if ('BarcodeDetector' in window) {
+                try {
+                    const sup = await BarcodeDetector.getSupportedFormats();
+                    const want = ['qr_code', 'code_128', 'code_39', 'code_93', 'codabar', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'itf', 'data_matrix'];
+                    const formats = want.filter(f => sup.includes(f));
+                    if (formats.length) barcodeDetector = new BarcodeDetector({ formats });
+                } catch {}
+            }
+            if (!barcodeDetector && typeof ZXing !== 'undefined') {
+                try {
+                    const hints = new Map();
+                    hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [
+                        ZXing.BarcodeFormat.QR_CODE, ZXing.BarcodeFormat.CODE_128, ZXing.BarcodeFormat.CODE_39,
+                        ZXing.BarcodeFormat.CODE_93, ZXing.BarcodeFormat.CODABAR, ZXing.BarcodeFormat.EAN_13,
+                        ZXing.BarcodeFormat.EAN_8, ZXing.BarcodeFormat.UPC_A, ZXing.BarcodeFormat.UPC_E, ZXing.BarcodeFormat.ITF
+                    ]);
+                    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+                    zxReader = new ZXing.MultiFormatReader();
+                    zxReader.setHints(hints);
+                } catch {}
+            }
+        }
+
+        async function decodeFrame(canvas, ctx, w, h) {
+            if (barcodeDetector) {
+                try {
+                    const found = await barcodeDetector.detect(canvas);
+                    if (found.length && found[0].rawValue) return found[0].rawValue;
+                } catch {}
+                return null;
+            }
+            const img = ctx.getImageData(0, 0, w, h);
+            if (zxReader) {
+                try {
+                    const gray = new Uint8ClampedArray(w * h);
+                    for (let i = 0, p = 0; i < gray.length; i++, p += 4) {
+                        gray[i] = (img.data[p] * 299 + img.data[p + 1] * 587 + img.data[p + 2] * 114) / 1000;
+                    }
+                    const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.RGBLuminanceSource(gray, w, h)));
+                    const res = zxReader.decode(bitmap);
+                    if (res) return res.getText();
+                } catch {}
+            }
+            if (typeof jsQR !== 'undefined') {
+                const c = jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' });
+                if (c && c.data) return c.data;
+            }
+            return null;
+        }
+
+        async function scanLoop() {
             if (!scanActive) return;
             const v = document.getElementById('scan-video');
             if (v.readyState >= 2 && v.videoWidth) {
                 const c = document.getElementById('scan-canvas');
-                const scale = Math.min(1, 640 / v.videoWidth);
+                const scale = Math.min(1, 1024 / v.videoWidth);
                 c.width = Math.round(v.videoWidth * scale);
                 c.height = Math.round(v.videoHeight * scale);
                 const ctx = c.getContext('2d', { willReadFrequently: true });
                 ctx.drawImage(v, 0, 0, c.width, c.height);
-                const img = ctx.getImageData(0, 0, c.width, c.height);
-                const code = jsQR(img.data, c.width, c.height, { inversionAttempts: 'dontInvert' });
-                if (code && code.data) {
+                const text = await decodeFrame(c, ctx, c.width, c.height);
+                if (!scanActive) return;
+                if (text) {
                     scanActive = false;
                     if (navigator.vibrate) navigator.vibrate(80);
-                    showScanResult(code.data.trim());
+                    showScanResult(text.trim());
                     return;
                 }
             }
@@ -1819,8 +1876,12 @@
         function findAssetByScan(text) {
             const t = String(text || '').trim().toLowerCase();
             if (!t) return null;
+            const n = v => String(v || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+            const serialOf = a => a.serial || a.serialNumber || '';
+            const nt = n(t);
             return appData.assets.find(a => String(a.code || '').trim().toLowerCase() === t)
-                || appData.assets.find(a => String(a.serial || a.serialNumber || '').trim().toLowerCase() === t) || null;
+                || appData.assets.find(a => String(serialOf(a)).trim().toLowerCase() === t)
+                || (nt ? appData.assets.find(a => n(a.code) === nt) || appData.assets.find(a => n(serialOf(a)) === nt) : null) || null;
         }
 
         function scanManual() {
@@ -1838,7 +1899,7 @@
             scanCurrentId = a ? a.id : '';
             const btn = 'px-3 py-2 rounded-xl text-sm font-semibold ';
             if (!a) {
-                setScanStatus('QR terbaca.');
+                setScanStatus('Kode terbaca.');
                 box.innerHTML = `
                     <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-sm text-amber-800">Kode <b class="font-mono">${esc(text)}</b> tidak ditemukan di data aset.</div>
                     <div class="flex gap-2 mt-2">
@@ -1871,7 +1932,7 @@
             document.getElementById('scan-result').classList.add('hidden');
             document.getElementById('scan-manual').value = '';
             if (scanStream) {
-                setScanStatus('Arahkan kamera ke QR label aset.');
+                setScanStatus('Arahkan kamera ke QR atau barcode label aset.');
                 scanActive = true;
                 scanLoop();
             }

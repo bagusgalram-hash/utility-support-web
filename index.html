@@ -857,6 +857,7 @@
         <div class="bg-white w-full max-w-2xl rounded-2xl shadow-xl overflow-hidden max-h-[85vh] flex flex-col">
             <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
                 <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-box-archive text-purple-600"></i> History Musnah</h3>
+                <button id="musnah-clear-btn" onclick="clearMusnah()" class="hidden ml-auto mr-3 px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"><i class="fa-regular fa-trash-can"></i> Kosongkan semua</button>
                 <button onclick="closeMusnahModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <div id="musnah-list" class="p-5 overflow-y-auto divide-y divide-slate-100 text-sm"></div>
@@ -1507,16 +1508,62 @@
         }
 
         function openMusnahModal() {
-            const list = document.getElementById('musnah-list');
-            list.innerHTML = appData.musnah.map(m => `
+            renderMusnah();
+            document.getElementById('musnah-modal').classList.remove('hidden');
+        }
+
+        function renderMusnah() {
+            const admin = isCurrentUserAdmin();
+            document.getElementById('musnah-list').innerHTML = appData.musnah.map(m => `
                 <div class="py-3 flex items-center justify-between gap-3">
-                    <div>
+                    <div class="min-w-0">
                         <p class="font-semibold text-slate-800">${esc(m.code)} — ${esc(m.name)}</p>
                         <p class="text-xs text-slate-500">${esc(m.category)} • ${esc(m.location)} • ${esc(m.musnahAt)}</p>
                     </div>
+                    ${admin ? `<button onclick="deleteMusnah('${esc(m.id)}')" title="Hapus permanen" class="shrink-0 text-xs font-semibold text-rose-600 hover:text-rose-800">Hapus</button>` : ''}
                 </div>
             `).join('') || '<p class="text-slate-400 text-center py-6">Belum ada history musnah.</p>';
-            document.getElementById('musnah-modal').classList.remove('hidden');
+            document.getElementById('musnah-clear-btn').classList.toggle('hidden', !(admin && appData.musnah.length));
+        }
+
+        async function purgePhotos(items) {
+            const paths = items.flatMap(m => Array.isArray(m.photos) ? m.photos : []);
+            let done = 0;
+            for (let i = 0; i < paths.length; i += 3) {
+                const res = await Promise.allSettled(paths.slice(i, i + 3).map(p =>
+                    fetch(`${API_URL}/photo?p=${encodeURIComponent(p)}`, { method: 'DELETE', headers: authHeaders() })
+                        .then(r => { if (!r.ok) throw new Error(r.status); })));
+                done += res.filter(r => r.status === 'fulfilled').length;
+            }
+            paths.forEach(p => { const u = photoCache.get(p); if (u) { URL.revokeObjectURL(u); photoCache.delete(p); } });
+            return { total: paths.length, done };
+        }
+
+        async function removeMusnah(items, historyDesc, message) {
+            const ids = new Set(items.map(m => m.id));
+            appData.musnah = appData.musnah.filter(m => !ids.has(m.id));
+            addHistory('MUSNAH', historyDesc);
+            saveLocalData();
+            renderAll();
+            renderMusnah();
+            showToast('History musnah dihapus permanen.', 'success');
+            pushToGitHub(message, true);
+            const p = await purgePhotos(items);
+            if (p.total) showToast(`${p.done}/${p.total} foto ikut dihapus dari penyimpanan.`, p.done === p.total ? 'info' : 'error');
+        }
+
+        function deleteMusnah(id) {
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat menghapus history musnah.', 'error');
+            const m = appData.musnah.find(x => x.id === id);
+            if (!m || !confirm(`Hapus permanen ${m.code} — ${m.name} dari History Musnah?\nData tidak bisa dikembalikan.`)) return;
+            removeMusnah([m], `Menghapus permanen ${m.code} dari History Musnah`, `Hapus history musnah ${m.code}`);
+        }
+
+        function clearMusnah() {
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat menghapus history musnah.', 'error');
+            const items = [...appData.musnah];
+            if (!items.length || !confirm(`Hapus permanen SEMUA History Musnah (${items.length} data)?\nFoto aset ikut dihapus dan data tidak bisa dikembalikan.`)) return;
+            removeMusnah(items, `Mengosongkan History Musnah (${items.length} data)`, `Kosongkan history musnah (${items.length})`);
         }
 
         function closeMusnahModal() {

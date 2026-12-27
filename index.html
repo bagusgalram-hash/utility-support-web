@@ -1525,38 +1525,92 @@
 
         function handleExcelImport(e) {
             const file = e.target.files?.[0];
+            e.target.value = '';
             if (!file) return;
             const reader = new FileReader();
             reader.onload = (evt) => {
                 try {
-                    const data = new Uint8Array(evt.target.result);
-                    const wb = XLSX.read(data, { type: 'array' });
+                    const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
                     const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
-                    rows.forEach((r, i) => {
-                        appData.assets.unshift({
-                            id: String(Date.now() + i),
-                            code: String(r.code || r.Kode || r['No Aktiva'] || r['NO AKTIVA'] || `IMP-${i + 1}`),
-                            name: String(r.name || r.Nama || r['Nama Barang'] || r['NAMA BARANG'] || 'Aset Import'),
-                            category: String(r.category || r.Kategori || r.KATEGORI || 'CPU').toUpperCase(),
-                            serial: String(r.serial || r.serialNumber || r['Serial Number'] || r['SERIAL NUMBER'] || ''),
-                            acqDate: String(r.acqDate || r.tanggalPerolehan || r['Tanggal Perolehan'] || r['Tgl Perolehan'] || r['TGL PEROLEHAN'] || ''),
-                            cost: Number(String(r.cost || r.Biaya || r['Biaya (Rp)'] || r['BIAYA (RP)'] || 0).replace(/[^\d.-]/g, '')) || 0,
-                            qty: Number(String(r.qty || r.Jumlah || r['Jml Tercatat'] || r['JML TERCATAT'] || 0).replace(',', '.')) || 0,
-                            location: String(r.location || r.Lokasi || r.LOKASI || 'Kantor'),
-                            status: String(r.status || r.Status || r.Kondisi || r.KONDISI || 'BAIK').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK'
-                        });
+                    const pick = (r, keys) => {
+                        for (const k of keys) if (r[k] !== undefined && String(r[k]).trim() !== '') return r[k];
+                        return undefined;
+                    };
+                    const clean = v => { const t = String(v).trim(); return t === '-' ? '' : t; };
+                    const keyOf = v => String(v || '').trim().toLowerCase();
+                    const byCode = new Map(appData.assets.map(a => [keyOf(a.code), a]));
+
+                    // 1) baca baris Excel: satu entri per No Aktiva (baris ganda di file digabung)
+                    const entries = new Map();
+                    let skipped = 0, rowsWithCode = 0;
+                    rows.forEach(r => {
+                        const code = pick(r, ['code', 'Kode', 'No Aktiva', 'NO AKTIVA']);
+                        if (code === undefined) { skipped++; return; }
+                        rowsWithCode++;
+                        const d = {};
+                        let v;
+                        if ((v = pick(r, ['name', 'Nama', 'Nama Barang', 'NAMA BARANG'])) !== undefined) d.name = String(v).trim();
+                        if ((v = pick(r, ['category', 'Kategori', 'KATEGORI'])) !== undefined) d.category = String(v).trim().toUpperCase();
+                        if ((v = pick(r, ['serial', 'serialNumber', 'Serial Number', 'SERIAL NUMBER'])) !== undefined) d.serial = clean(v);
+                        if ((v = pick(r, ['acqDate', 'tanggalPerolehan', 'Tanggal Perolehan', 'Tgl Perolehan', 'TGL PEROLEHAN'])) !== undefined) d.acqDate = clean(v);
+                        if ((v = pick(r, ['cost', 'Biaya', 'Biaya (Rp)', 'BIAYA (RP)'])) !== undefined) d.cost = Number(String(v).replace(/[^\d.-]/g, '')) || 0;
+                        if ((v = pick(r, ['qty', 'Jumlah', 'Jml Tercatat', 'JML TERCATAT'])) !== undefined) d.qty = Number(String(v).replace(',', '.')) || 0;
+                        if ((v = pick(r, ['location', 'Lokasi', 'LOKASI'])) !== undefined) d.location = String(v).trim();
+                        if ((v = pick(r, ['status', 'Status', 'Kondisi', 'KONDISI'])) !== undefined) d.status = String(v).trim().toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK';
+                        const k = keyOf(code);
+                        const entry = entries.get(k) || { code: String(code).trim(), d: {} };
+                        Object.assign(entry.d, d);
+                        entries.set(k, entry);
                     });
-                    addHistory('IMPORT', `Import ${rows.length} data aset dari Excel`);
+
+                    // 2) bandingkan dengan data yang ada
+                    const toAdd = [], toUpdate = [];
+                    let same = 0, n = 0;
+                    entries.forEach((entry, k) => {
+                        const a = byCode.get(k);
+                        const d = entry.d;
+                        if (!a) {
+                            toAdd.push({
+                                id: String(Date.now() + n++), code: entry.code, name: d.name || 'Aset Import', category: d.category || 'CPU',
+                                serial: d.serial || '', acqDate: d.acqDate || '', cost: d.cost || 0, qty: d.qty || 0,
+                                location: d.location || 'Kantor', status: d.status || 'BAIK'
+                            });
+                            return;
+                        }
+                        const cur = {
+                            name: a.name || '', category: a.category || '', serial: a.serial ?? a.serialNumber ?? '',
+                            acqDate: a.acqDate ?? a.tanggalPerolehan ?? '', cost: Number(a.cost) || 0, qty: Number(a.qty) || 0,
+                            location: a.location || '', status: String(a.status || '').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK'
+                        };
+                        const patch = {};
+                        Object.keys(d).forEach(f => { if (String(cur[f]) !== String(d[f])) patch[f] = d[f]; });
+                        if (Object.keys(patch).length) toUpdate.push({ a, patch }); else same++;
+                    });
+
+                    if (!toAdd.length && !toUpdate.length) {
+                        showToast(`Tidak ada perubahan (${same} aset sama dengan data di aplikasi).`, 'info');
+                        return;
+                    }
+                    const dup = rowsWithCode - entries.size;
+                    const msg = `Hasil impor:\n• ${toUpdate.length} aset diperbarui\n• ${toAdd.length} aset baru\n• ${same} tidak berubah`
+                        + (skipped ? `\n• ${skipped} baris dilewati (tanpa No Aktiva)` : '')
+                        + (dup ? `\n• ${dup} baris ganda di file digabung` : '')
+                        + '\n\nLanjutkan?';
+                    if (!confirm(msg)) return;
+
+                    // 3) terapkan: aset lama tetap memiliki id, foto, dan riwayat perbaikannya
+                    toUpdate.forEach(({ a, patch }) => Object.assign(a, patch));
+                    appData.assets.unshift(...toAdd);
+                    addHistory('IMPORT', `Import Excel: ${toUpdate.length} diperbarui, ${toAdd.length} baru`);
                     saveLocalData();
                     renderAll();
-                    showToast(`Berhasil import ${rows.length} data.`, 'success');
-                    pushToGitHub(`Import ${rows.length} assets`, true);
+                    showToast(`Import selesai: ${toUpdate.length} diperbarui, ${toAdd.length} baru.`, 'success');
+                    pushToGitHub(`Import ${toUpdate.length} updated, ${toAdd.length} new`, true);
                 } catch {
                     showToast('Gagal membaca file Excel.', 'error');
                 }
             };
             reader.readAsArrayBuffer(file);
-            e.target.value = '';
         }
 
         function renderHistory() {

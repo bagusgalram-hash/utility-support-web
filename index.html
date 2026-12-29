@@ -299,7 +299,7 @@
                     <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Password</label>
                     <div class="relative">
                         <i class="fa-solid fa-lock absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                        <input type="password" id="login-password" required minlength="3" placeholder="Minimal 3 karakter"
+                        <input type="password" id="login-password" required placeholder="Masukkan password"
                             class="w-full pl-10 pr-10 py-2.5 rounded-xl border border-slate-200 focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 outline-none text-sm">
                         <button type="button" onclick="togglePasswordVisibility('login-password', this)"
                             class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
@@ -492,6 +492,7 @@
                         <span id="bulk-count" class="font-semibold text-rose-700"></span>
                         <div class="flex gap-2">
                             <button type="button" onclick="clearSelection()" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold">Batal pilih</button>
+                            <button type="button" onclick="openBulkEdit()" class="px-3 py-1.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold"><i class="fa-solid fa-pen-to-square"></i> Ubah massal</button>
                             <button type="button" onclick="bulkMusnah()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"><i class="fa-regular fa-trash-can"></i> Musnahkan terpilih</button>
                         </div>
                     </div>
@@ -755,6 +756,42 @@
         </div>
     </div>
 
+    <!-- MODAL UBAH MASSAL -->
+    <div id="bulkedit-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-pen-to-square text-brand-600"></i> Ubah Massal</h3>
+                <button type="button" onclick="closeBulkEdit()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="applyBulkEdit(event)" class="p-5 space-y-3">
+                <p id="bulkedit-info" class="text-sm text-slate-600"></p>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi baru</label>
+                    <input type="text" id="bulkedit-location" list="bulkedit-locations" placeholder="(tidak diubah)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    <datalist id="bulkedit-locations"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori baru</label>
+                    <input type="text" id="bulkedit-category" list="bulkedit-categories" placeholder="(tidak diubah)" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    <datalist id="bulkedit-categories"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi</label>
+                    <select id="bulkedit-status" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                        <option value="">(tidak diubah)</option>
+                        <option value="BAIK">BAIK</option>
+                        <option value="RUSAK">RUSAK</option>
+                    </select>
+                </div>
+                <p class="text-[11px] text-slate-400">Kolom yang dibiarkan kosong tidak diubah.</p>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeBulkEdit()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Terapkan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- MODAL FOTO: KAMERA & PENAMPIL -->
     <div id="photo-cam-modal" class="hidden fixed inset-0 bg-black flex flex-col" style="z-index:70">
         <video id="photo-cam-video" class="flex-1 min-h-0 w-full object-contain" playsinline muted></video>
@@ -925,6 +962,7 @@
         const API_URL = 'https://utility-support-api.bagusgalram.workers.dev';
         const AUTH_KEY = 'utility_support_auth_v1';
         let syncConfig = loadSyncConfig();
+        let syncBase = loadBase();
         let appData = loadLocalData();
 
         function applyTheme(theme) {
@@ -1478,6 +1516,48 @@
             updateBulkBar();
         }
 
+        function openBulkEdit() {
+            const n = selectedIds.size;
+            if (!n) return;
+            const uniq = f => [...new Set(appData.assets.map(a => String(a[f] || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            const opts = arr => arr.map(v => `<option value="${esc(v)}"></option>`).join('');
+            document.getElementById('bulkedit-locations').innerHTML = opts(uniq('location'));
+            document.getElementById('bulkedit-categories').innerHTML = opts(uniq('category'));
+            document.getElementById('bulkedit-location').value = '';
+            document.getElementById('bulkedit-category').value = '';
+            document.getElementById('bulkedit-status').value = '';
+            document.getElementById('bulkedit-info').textContent = `${n} aset terpilih akan diubah sekaligus.`;
+            document.getElementById('bulkedit-modal').classList.remove('hidden');
+        }
+
+        function closeBulkEdit() {
+            document.getElementById('bulkedit-modal').classList.add('hidden');
+        }
+
+        function applyBulkEdit(e) {
+            e.preventDefault();
+            const loc = document.getElementById('bulkedit-location').value.trim();
+            const cat = document.getElementById('bulkedit-category').value.trim().toUpperCase();
+            const st = document.getElementById('bulkedit-status').value;
+            if (!loc && !cat && !st) return showToast('Isi minimal satu kolom yang ingin diubah.', 'error');
+            const items = appData.assets.filter(a => selectedIds.has(a.id));
+            if (!items.length) return;
+            const parts = [loc && `lokasi: ${loc}`, cat && `kategori: ${cat}`, st && `kondisi: ${st}`].filter(Boolean);
+            if (!confirm(`Ubah ${items.length} aset?\n${parts.join('\n')}`)) return;
+            items.forEach(a => {
+                if (loc) a.location = loc;
+                if (cat) a.category = cat;
+                if (st) a.status = st;
+            });
+            addHistory('EDIT', `Ubah massal ${items.length} aset (${parts.join(', ')})`);
+            selectedIds.clear();
+            saveLocalData();
+            renderAll();
+            closeBulkEdit();
+            showToast(`${items.length} aset diperbarui.`, 'success');
+            pushToGitHub(`Ubah massal ${items.length} assets`, true);
+        }
+
         function bulkMusnah() {
             const items = appData.assets.filter(a => selectedIds.has(a.id));
             if (!items.length) return;
@@ -1498,6 +1578,8 @@
         function moveToMusnah(id) {
             const idx = appData.assets.findIndex(x => x.id === id);
             if (idx === -1) return;
+            const target = appData.assets[idx];
+            if (!confirm(`Musnahkan ${target.code} — ${target.name}?\nAset dipindahkan ke History Musnah.`)) return;
             const [item] = appData.assets.splice(idx, 1);
             appData.musnah.unshift({ ...item, musnahAt: new Date().toLocaleString('id-ID'), by: currentUser?.username || 'system' });
             addHistory('MUSNAH', `Memusnahkan aset ${item.code} (${item.name})`);
@@ -1520,7 +1602,10 @@
                         <p class="font-semibold text-slate-800">${esc(m.code)} — ${esc(m.name)}</p>
                         <p class="text-xs text-slate-500">${esc(m.category)} • ${esc(m.location)} • ${esc(m.musnahAt)}</p>
                     </div>
-                    ${admin ? `<button onclick="deleteMusnah('${esc(m.id)}')" title="Hapus permanen" class="shrink-0 text-xs font-semibold text-rose-600 hover:text-rose-800">Hapus</button>` : ''}
+                    <div class="shrink-0 flex items-center gap-3 text-xs font-semibold">
+                        <button onclick="restoreMusnah('${esc(m.id)}')" title="Kembalikan ke inventaris" class="text-emerald-600 hover:text-emerald-800">Kembalikan</button>
+                        ${admin ? `<button onclick="deleteMusnah('${esc(m.id)}')" title="Hapus permanen" class="text-rose-600 hover:text-rose-800">Hapus</button>` : ''}
+                    </div>
                 </div>
             `).join('') || '<p class="text-slate-400 text-center py-6">Belum ada history musnah.</p>';
             document.getElementById('musnah-clear-btn').classList.toggle('hidden', !(admin && appData.musnah.length));
@@ -1550,6 +1635,25 @@
             pushToGitHub(message, true);
             const p = await purgePhotos(items);
             if (p.total) showToast(`${p.done}/${p.total} foto ikut dihapus dari penyimpanan.`, p.done === p.total ? 'info' : 'error');
+        }
+
+        function restoreMusnah(id) {
+            const m = appData.musnah.find(x => x.id === id);
+            if (!m) return;
+            const key = v => String(v || '').trim().toLowerCase();
+            if (appData.assets.some(a => key(a.code) === key(m.code))) {
+                return showToast(`Tidak bisa dikembalikan: No Aktiva ${m.code} sudah dipakai aset lain.`, 'error');
+            }
+            if (!confirm(`Kembalikan ${m.code} — ${m.name} ke daftar inventaris?`)) return;
+            const { musnahAt, by, ...asset } = m;
+            appData.musnah = appData.musnah.filter(x => x.id !== id);
+            appData.assets.unshift(asset);
+            addHistory('PULIH', `Mengembalikan aset ${m.code} (${m.name}) dari History Musnah`);
+            saveLocalData();
+            renderAll();
+            renderMusnah();
+            showToast('Aset dikembalikan ke inventaris.', 'success');
+            pushToGitHub(`Pulihkan asset ${m.code}`, true);
         }
 
         function deleteMusnah(id) {
@@ -1799,7 +1903,7 @@
             if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat mengubah password.', 'error');
             const targetUser = document.getElementById('edit-user-target').value;
             const newPass = document.getElementById('edit-user-pass').value || '';
-            if (newPass.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+            if (newPass.length < 8) return showToast('Password minimal 8 karakter.', 'error');
 
             const u = appData.users.find(x => x.username === targetUser);
             if (!u) return showToast('User tidak ditemukan.', 'error');
@@ -1833,7 +1937,7 @@
             const newUser = (document.getElementById('set-auth-user').value || '').trim().toLowerCase();
             const newPass = document.getElementById('set-auth-pass').value || '';
             if (!newUser) return showToast('Username tidak boleh kosong.', 'error');
-            if (newPass.length < 3) return showToast('Password minimal 3 karakter.', 'error');
+            if (newPass.length < 8) return showToast('Password minimal 8 karakter.', 'error');
 
             appData.users = normalizeUsersList(appData.users);
             const idx = appData.users.findIndex(u => u.username === currentUser.username);
@@ -1894,44 +1998,169 @@
             return new TextDecoder().decode(bytes);
         }
 
-        async function pullFromGitHub(silent = false) {
-            const cfg = syncConfig;
+        // ===== SINKRONISASI & PENGGABUNGAN DATA =====
+        // "base" = data terakhir yang diketahui sama dengan server. Dipakai untuk membedakan
+        // perubahan milik perangkat ini dengan perubahan milik pengguna lain (merge 3 arah).
+        function loadBase() {
+            try { return JSON.parse(localStorage.getItem('utility_support_base_v1') || 'null'); } catch { return null; }
+        }
+
+        function snapshotOf(d) {
+            return {
+                assets: d.assets || [], musnah: d.musnah || [], opnames: d.opnames || [], history: d.history || [],
+                users: (d.users || []).map(u => ({ ...u, password: '' }))
+            };
+        }
+
+        // data lokal apa adanya: kata sandi baru yang belum terkirim tidak boleh hilang saat digabung
+        function localSnapshot() {
+            return { ...snapshotOf(appData), users: normalizeUsersList(appData.users) };
+        }
+
+        function setBase(d) {
+            syncBase = JSON.parse(JSON.stringify(snapshotOf(d)));
+            try { localStorage.setItem('utility_support_base_v1', JSON.stringify(syncBase)); } catch {}
+        }
+
+        function canon(v) {
+            return JSON.stringify(v, (k, val) => (val && typeof val === 'object' && !Array.isArray(val))
+                ? Object.keys(val).sort().reduce((o, kk) => { o[kk] = val[kk]; return o; }, {}) : val);
+        }
+        const jeq = (a, b) => canon(a) === canon(b);
+
+        // Aturan: ada di dua sisi -> digabung; hanya di satu sisi dan tidak ada di base -> ditambahkan;
+        // hanya di satu sisi tetapi ada di base -> sisi lain menghapusnya, jadi dibuang.
+        function mergeList(base, local, remote, idOf, mergeItem) {
+            const B = new Map((base || []).map(x => [idOf(x), x]));
+            const L = new Map((local || []).map(x => [idOf(x), x]));
+            const R = new Map((remote || []).map(x => [idOf(x), x]));
+            const out = [];
+            (remote || []).forEach(r => { const id = idOf(r); if (!L.has(id) && !B.has(id)) out.push(r); });
+            (local || []).forEach(l => {
+                const id = idOf(l);
+                if (R.has(id)) out.push(mergeItem(B.get(id), l, R.get(id)));
+                else if (!B.has(id)) out.push(l);
+            });
+            return out;
+        }
+
+        function mergeAsset(b, l, r, st) {
+            if (jeq(l, r)) return l;
+            const out = {};
+            const keys = new Set([...Object.keys(l), ...Object.keys(r), ...(b ? Object.keys(b) : [])]);
+            keys.forEach(k => {
+                const lv = l[k], rv = r[k], bv = b ? b[k] : undefined;
+                const put = v => { if (v !== undefined) out[k] = v; };
+                if (jeq(lv, rv)) return put(lv);
+                if (k === 'photos') return put(mergeList(bv || [], lv || [], rv || [], x => x, (_, x) => x));
+                if (k === 'repairs') return put(mergeList(bv || [], lv || [], rv || [], x => x.id, (bi, li, ri) => (bi && jeq(li, bi)) ? ri : li));
+                if (b && jeq(lv, bv)) return put(rv);   // hanya pengguna lain yang mengubah
+                if (b && jeq(rv, bv)) return put(lv);   // hanya perangkat ini yang mengubah
+                st.conflicts++;                          // keduanya mengubah nilai yang sama: nilai perangkat ini dipakai
+                put(lv);
+            });
+            return out;
+        }
+
+        function mergeOpname(b, l, r) {
+            if (jeq(l, r)) return l;
+            if (b && jeq(l, b)) return r;
+            if (b && jeq(r, b)) return l;
+            if (l.status === 'closed' && r.status !== 'closed') return l;
+            if (r.status === 'closed' && l.status !== 'closed') return r;
+            const elsewhere = mergeList([], l.elsewhere || [], r.elsewhere || [], e => e.id, (_, x) => x);
+            return { ...r, ...l, checks: { ...(r.checks || {}), ...(l.checks || {}) }, elsewhere };
+        }
+
+        function mergeData(base, local, remote) {
+            const st = { conflicts: 0 };
+            const b = base || {};
+            const assets = mergeList(b.assets, local.assets, remote.assets, x => x.id, (bi, li, ri) => mergeAsset(bi, li, ri, st));
+            const musnah = mergeList(b.musnah, local.musnah, remote.musnah, x => x.id, (bi, li, ri) => (bi && jeq(li, bi)) ? ri : li);
+            const mIds = new Set(musnah.map(x => x.id));
+            const strip = u => ({ ...u, password: '' });
+            const users = mergeList(b.users, local.users, remote.users, u => u.username, (bi, li, ri) => {
+                if (li.password) return li; // kata sandi baru yang belum terkirim
+                if (bi && jeq(strip(li), strip(bi))) return ri;
+                return li;
+            });
+            const hkey = h => `${h.time}|${h.user}|${h.type}|${h.desc}`;
+            const rKeys = new Set(remote.history.map(hkey));
+            const bKeys = new Set((b.history || []).map(hkey));
+            const history = [...local.history.filter(h => !rKeys.has(hkey(h)) && !bKeys.has(hkey(h))), ...remote.history].slice(0, 200);
+            const oMap = new Map(remote.opnames.map(o => [o.id, o]));
+            local.opnames.forEach(l => {
+                const bo = (b.opnames || []).find(x => x.id === l.id);
+                oMap.set(l.id, oMap.has(l.id) ? mergeOpname(bo, l, oMap.get(l.id)) : l);
+            });
+            const opnames = [...oMap.values()].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 30);
+            return { data: { assets: assets.filter(a => !mIds.has(a.id)), musnah, opnames, history, users }, conflicts: st.conflicts };
+        }
+
+        function parseRemote(b64) {
+            const r = JSON.parse(base64DecodeUtf8(b64 || '') || '{}');
+            if (!Array.isArray(r.assets)) throw new Error('Data di server tidak valid');
+            return {
+                assets: r.assets,
+                musnah: Array.isArray(r.musnah) ? r.musnah : [],
+                opnames: Array.isArray(r.opnames) ? r.opnames : [],
+                history: Array.isArray(r.history) ? r.history : [],
+                users: Array.isArray(r.users) ? normalizeUsersList(r.users) : []
+            };
+        }
+
+        // gabungkan data server (remote) ke data lokal, lalu jadikan server sebagai base baru
+        function mergeRemoteIntoLocal(remote, sha) {
+            const local = localSnapshot();
+            const base = syncBase || JSON.parse(JSON.stringify(snapshotOf(appData)));
+            const rm = remote.users.length ? remote : { ...remote, users: local.users };
+            const before = canon(local);
+            const m = mergeData(base, local, rm);
+            appData = { ...m.data, users: normalizeUsersList(m.data.users) };
+            syncConfig.sha = sha || '';
+            saveLocalData();
+            setBase(rm);
+            renderAll();
+            return { conflicts: m.conflicts, changed: canon(localSnapshot()) !== before, remote: rm };
+        }
+
+        function notifyMerge(conflicts, changed) {
+            if (conflicts > 0) showToast(`${conflicts} perubahan bentrok dengan pengguna lain. Nilai dari perangkat ini yang dipakai.`, 'error');
+            else if (changed) showToast('Data digabung dengan perubahan pengguna lain.', 'info');
+        }
+
+        let syncChain = Promise.resolve();
+        function pullFromGitHub(silent = false) {
+            syncChain = syncChain.then(() => doPull(silent), () => doPull(silent));
+            return syncChain;
+        }
+        function pushToGitHub(message = 'Update Utility Support data', silent = false) {
+            syncChain = syncChain.then(() => doPush(message, silent), () => doPush(message, silent));
+            return syncChain;
+        }
+
+        async function doPull(silent) {
             if (!localStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
             }
             setSyncStatus('syncing', 'Syncing...');
             try {
-                const url = API_URL;
-                const res = await fetch(url, {
-                    headers: authHeaders()
-                });
+                const res = await fetch(API_URL, { headers: authHeaders() });
                 if (res.status === 401) { handleSessionExpired(); return false; }
                 if (res.status === 404) {
-                    cfg.sha = '';
-                    saveSyncConfig();
-                    return await pushToGitHub('Init Utility Support database', silent);
+                    syncConfig.sha = '';
+                    return await doPush('Init Utility Support database', silent);
                 }
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 const json = await res.json();
-                cfg.sha = json.sha || '';
-                saveSyncConfig();
-
-                const remote = JSON.parse(base64DecodeUtf8(json.content || ''));
-                const localUsers = normalizeUsersList(appData.users);
-                const remoteUsers = Array.isArray(remote.users) && remote.users.length > 0 ? normalizeUsersList(remote.users) : localUsers;
-
-                appData = {
-                    assets: Array.isArray(remote.assets) ? remote.assets : appData.assets,
-                    musnah: Array.isArray(remote.musnah) ? remote.musnah : appData.musnah,
-                    opnames: Array.isArray(remote.opnames) ? remote.opnames : (appData.opnames || []),
-                    history: Array.isArray(remote.history) ? remote.history : appData.history,
-                    users: remoteUsers
-                };
-                saveLocalData();
-                renderAll();
+                const m = mergeRemoteIntoLocal(parseRemote(json.content), json.sha);
                 setSyncStatus('synced', 'Synced');
+                notifyMerge(m.conflicts, false);
                 if (!silent) showToast('Data ditarik dari GitHub.', 'success');
+                if (!jeq(localSnapshot(), snapshotOf(m.remote))) {
+                    return await doPush('Gabungkan perubahan lokal', true); // ada perubahan lokal yang belum terkirim
+                }
                 return true;
             } catch (err) {
                 setSyncStatus('error', 'Sync Error');
@@ -1940,7 +2169,7 @@
             }
         }
 
-        async function pushToGitHub(message = 'Update Utility Support data', silent = false) {
+        async function doPush(message, silent) {
             const cfg = syncConfig;
             if (!localStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
@@ -1948,56 +2177,55 @@
             }
             setSyncStatus('syncing', 'Syncing...');
             try {
-                const payload = {
-                    updatedAt: new Date().toISOString(),
-                    updatedBy: currentUser?.username || 'system',
-                    assets: appData.assets,
-                    musnah: appData.musnah,
-                    opnames: appData.opnames || [],
-                    history: appData.history,
-                    users: normalizeUsersList(appData.users)
-                };
-                const apiUrl = API_URL;
-                if (!cfg.sha) {
-                    const check = await fetch(apiUrl, {
-                        headers: authHeaders()
-                    });
-                    if (check.status === 401) { handleSessionExpired(); return false; }
-                    if (check.ok) {
-                        const j = await check.json();
-                        cfg.sha = j.sha || '';
+                let conflicts = 0, changed = false;
+                for (let attempt = 0; attempt < 4; attempt++) {
+                    const res = await fetch(API_URL, { headers: authHeaders() });
+                    if (res.status === 401) { handleSessionExpired(); return false; }
+                    let remoteSha = '';
+                    if (res.ok) {
+                        const j = await res.json();
+                        remoteSha = j.sha || '';
+                        if (remoteSha !== cfg.sha) { // pengguna lain sudah menyimpan sejak sinkronisasi terakhir
+                            const m = mergeRemoteIntoLocal(parseRemote(j.content), remoteSha);
+                            conflicts += m.conflicts;
+                            changed = changed || m.changed;
+                        }
+                    } else if (res.status !== 404) {
+                        throw new Error(`HTTP ${res.status}`);
                     }
-                }
-                const body = { message, content: base64EncodeUtf8(JSON.stringify(payload, null, 2)) };
-                if (cfg.sha) body.sha = cfg.sha;
 
-                const res = await fetch(apiUrl, {
-                    method: 'PUT',
-                    headers: authHeaders(),
-                    body: JSON.stringify(body)
-                });
-                if (res.status === 401) { handleSessionExpired(); return false; }
-                if (res.status === 409) {
-                    cfg.sha = '';
-                    saveSyncConfig();
-                    return await pullFromGitHub(silent);
+                    const payload = {
+                        updatedAt: new Date().toISOString(),
+                        updatedBy: currentUser?.username || 'system',
+                        assets: appData.assets,
+                        musnah: appData.musnah,
+                        opnames: appData.opnames || [],
+                        history: appData.history,
+                        users: normalizeUsersList(appData.users)
+                    };
+                    const body = { message, content: base64EncodeUtf8(JSON.stringify(payload, null, 2)) };
+                    if (remoteSha) body.sha = remoteSha;
+                    const put = await fetch(API_URL, { method: 'PUT', headers: authHeaders(), body: JSON.stringify(body) });
+                    if (put.status === 401) { handleSessionExpired(); return false; }
+                    if (put.status === 409) { cfg.sha = ''; continue; } // ada yang menyimpan lebih dulu: ambil ulang, gabungkan, coba lagi
+                    if (!put.ok) throw new Error(`HTTP ${put.status}`);
+                    const result = await put.json();
+                    cfg.sha = result.content?.sha || remoteSha;
+                    setBase(appData);
+                    appData.users = appData.users.map(u => ({ ...u, password: '' })); // password hanya dikirim sekali
+                    saveLocalData();
+                    setSyncStatus('synced', 'Synced');
+                    notifyMerge(conflicts, changed);
+                    if (!silent) showToast('Auto-sync ke GitHub berhasil.', 'success');
+                    return true;
                 }
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
-                const result = await res.json();
-                cfg.sha = result.content?.sha || cfg.sha;
-                saveSyncConfig();
-                appData.users = appData.users.map(u => ({ ...u, password: '' })); // password hanya dikirim sekali
-                saveLocalData();
-                setSyncStatus('synced', 'Synced');
-                if (!silent) showToast('Auto-sync ke GitHub berhasil.', 'success');
-                return true;
+                throw new Error('Terlalu banyak bentrok, coba lagi sebentar lagi');
             } catch (err) {
                 setSyncStatus('error', 'Sync Error');
                 if (!silent) showToast(`Gagal sync GitHub: ${err.message}`, 'error');
                 return false;
             }
         }
-
 
         // ===== UTIL TAMBAHAN =====
         function todayLocal() {

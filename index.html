@@ -385,6 +385,25 @@
                     </div>
                 </div>
 
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium"><span>Total Biaya Perolehan</span><i class="fa-solid fa-coins text-brand-600 text-base"></i></div>
+                        <div id="stat-cost" class="text-lg sm:text-2xl font-bold text-slate-900 mt-2 break-words">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium"><span>Total Jml Tercatat</span><i class="fa-solid fa-scale-balanced text-brand-600 text-base"></i></div>
+                        <div id="stat-qty" class="text-lg sm:text-2xl font-bold text-slate-900 mt-2 break-words">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium"><span>Sedang Diperbaiki</span><i class="fa-solid fa-screwdriver-wrench text-amber-500 text-base"></i></div>
+                        <div id="stat-repairing" class="text-2xl sm:text-3xl font-bold text-amber-600 mt-2">0</div>
+                    </div>
+                    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <div class="flex items-center justify-between text-slate-500 text-xs font-medium"><span>Biaya Perbaikan <span id="stat-repair-year"></span></span><i class="fa-solid fa-receipt text-purple-600 text-base"></i></div>
+                        <div id="stat-repair-cost" class="text-lg sm:text-2xl font-bold text-purple-600 mt-2 break-words">0</div>
+                    </div>
+                </div>
+
                 <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
                         <h2 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -401,6 +420,29 @@
                         </div>
 
                         </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                        <h2 class="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                            <i class="fa-solid fa-location-dot text-brand-600"></i> Distribusi Lokasi
+                        </h2>
+                        <div id="location-bars" class="space-y-3"></div>
+                    </div>
+                    <div class="space-y-6">
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                            <h2 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-screwdriver-wrench text-amber-500"></i> Perbaikan Berjalan
+                            </h2>
+                            <div id="repairing-list" class="divide-y divide-slate-100 text-sm"></div>
+                        </div>
+                        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm">
+                            <h2 class="font-bold text-slate-900 mb-3 flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-check text-amber-600"></i> Opname Terakhir
+                            </h2>
+                            <div id="last-opname" class="text-sm text-slate-600"></div>
+                        </div>
+                    </div>
                 </div>
             </section>
 
@@ -560,9 +602,14 @@
                             <i class="fa-solid fa-database text-brand-600"></i> Cadangan Data
                         </h2>
                         <p class="text-sm text-slate-500">Salinan data disimpan di folder <span class="font-mono">backup/</span> pada repo database (12 terakhir). Cadangan otomatis mengikuti jadwal Cron di Cloudflare; admin juga bisa membuatnya sekarang.</p>
-                        <button id="btn-backup" onclick="backupSekarang()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
-                            <i class="fa-solid fa-cloud-arrow-up"></i> Backup sekarang
-                        </button>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="btn-backup" onclick="backupSekarang()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> Backup sekarang
+                            </button>
+                            <button onclick="openRestoreModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                                <i class="fa-solid fa-clock-rotate-left"></i> Pulihkan dari backup
+                            </button>
+                        </div>
                     </div>
 
                     <!-- Akun Saya -->
@@ -753,6 +800,20 @@
                     <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL PULIHKAN BACKUP -->
+    <div id="restore-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-lg rounded-2xl shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-brand-600"></i> Pulihkan dari Backup</h3>
+                <button type="button" onclick="closeRestoreModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-3">
+                <p class="text-xs text-slate-500">Memulihkan mengganti aset, History Musnah, riwayat, dan opname dengan isi backup. Daftar user tidak berubah. Data saat ini disimpan dulu sebagai salinan pengaman (<span class="font-mono">pre-restore</span>), jadi pemulihan bisa dibatalkan dengan memulihkan salinan itu.</p>
+                <div id="restore-list" class="divide-y divide-slate-100 text-sm"></div>
+            </div>
         </div>
     </div>
 
@@ -1178,9 +1239,25 @@
             });
         }
 
-        function populateCategorySelect() {
+        // kategori bawaan + semua kategori yang sudah ada di data (mis. hasil impor Excel)
+        function allCategories() {
+            const known = new Set(CATEGORIES.map(c => c.id));
+            const counts = new Map();
+            appData.assets.forEach(a => {
+                const c = String(a.category || '').trim();
+                if (c && !known.has(c)) counts.set(c, (counts.get(c) || 0) + 1);
+            });
+            const extra = [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+                .map(([id]) => ({ id, label: id, icon: 'fa-tag' }));
+            return [...CATEGORIES.filter(c => c.id !== 'RUSAK'), ...extra];
+        }
+
+        function populateCategorySelect(selected = '') {
             const sel = document.getElementById('asset-category');
-            sel.innerHTML = CATEGORIES.filter(c => c.id !== 'RUSAK').map(c => `<option value="${c.id}">${c.label}</option>`).join('');
+            const list = allCategories();
+            if (selected && !list.some(c => c.id === selected)) list.push({ id: selected, label: selected });
+            sel.innerHTML = list.map(c => `<option value="${esc(c.id)}">${esc(c.label)}</option>`).join('');
+            sel.value = selected || (list[0] ? list[0].id : '');
         }
 
         function fillSettingsInputs() {
@@ -1209,39 +1286,89 @@
             document.getElementById('musnah-btn-count').textContent = appData.musnah.length;
         }
 
+        function topGroups(list, keyFn, n = 10) {
+            const m = new Map();
+            list.forEach(a => { const k = String(keyFn(a) || '').trim(); m.set(k, (m.get(k) || 0) + 1); });
+            const rows = [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+            const rest = rows.slice(n);
+            return { top: rows.slice(0, n), restCount: rest.reduce((sum, r) => sum + r[1], 0), restKinds: rest.length };
+        }
+
+        function barRows(groups, total, emptyLabel, attr) {
+            const row = (label, n, attrs) => {
+                const pct = total ? Math.round((n / total) * 100) : 0;
+                const tag = attrs ? 'button type="button"' : 'div';
+                const end = attrs ? 'button' : 'div';
+                return `<${tag} ${attrs} class="block w-full text-left">
+                    <div class="flex justify-between text-xs mb-1"><span class="font-medium text-slate-700 truncate pr-2">${esc(label)}</span><span class="text-slate-500 shrink-0">${n} (${pct}%)</span></div>
+                    <div class="h-2 bg-slate-100 rounded-full overflow-hidden"><div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div></div>
+                </${end}>`;
+            };
+            const rows = groups.top.map(([k, n]) => row(k || emptyLabel, n, k ? `data-v="${esc(k)}" onclick="${attr}(this.dataset.v)"` : ''));
+            if (groups.restKinds) rows.push(row(`Lainnya (${groups.restKinds})`, groups.restCount, ''));
+            return rows.join('') || '<p class="text-slate-400 text-sm">Belum ada data.</p>';
+        }
+
+        function goCategory(cat) {
+            selectCategory(cat);
+            switchTab('inventory');
+        }
+
+        function goLocation(loc) {
+            activeCategory = 'SEMUA';
+            renderCategoryPills();
+            switchTab('inventory');
+            renderInventory();
+            const sel = document.getElementById('filter-location');
+            if (sel) { sel.value = loc; renderInventory(); }
+        }
+
         function renderDashboard() {
-            const total = appData.assets.length;
-            const baik = appData.assets.filter(a => a.status === 'BAIK' || a.status === 'OK').length;
-            const rusak = appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length;
+            const assets = appData.assets;
+            const total = assets.length;
+            const baik = assets.filter(a => a.status === 'BAIK' || a.status === 'OK').length;
+            const rusak = assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length;
             document.getElementById('stat-total').textContent = total;
             document.getElementById('stat-baik').textContent = baik;
             document.getElementById('stat-rusak').textContent = rusak;
             document.getElementById('stat-musnah').textContent = appData.musnah.length;
 
-            const bars = document.getElementById('category-bars');
-            bars.innerHTML = CATEGORIES.map(cat => {
-                const count = cat.id === 'RUSAK'
-                    ? appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length
-                    : appData.assets.filter(a => a.category === cat.id).length;
-                const pct = total ? Math.round((count / total) * 100) : 0;
-                return `
-                    <div>
-                        <div class="flex justify-between text-xs mb-1">
-                            <span class="font-medium text-slate-700">${cat.label}</span>
-                            <span class="text-slate-500">${count} (${pct}%)</span>
-                        </div>
-                        <div class="h-2 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full bg-brand-600 rounded-full" style="width:${pct}%"></div>
-                        </div>
-                    </div>
-                `;
-            }).join('');
+            const sum = f => assets.reduce((s2, a) => s2 + (Number(String(a[f] ?? 0).replace(',', '.')) || 0), 0);
+            document.getElementById('stat-cost').textContent = 'Rp ' + formatRupiah(sum('cost'));
+            document.getElementById('stat-qty').textContent = formatQty(sum('qty'));
 
-            const recent = document.getElementById('recent-activity');
-            recent.innerHTML = appData.history.slice(0, 6).map(h => `
+            const year = todayLocal().slice(0, 4);
+            const repairs = assets.flatMap(a => (a.repairs || []).map(r => ({ a, r })));
+            const open = repairs.filter(x => !x.r.finished);
+            document.getElementById('stat-repairing').textContent = new Set(open.map(x => x.a.id)).size;
+            document.getElementById('stat-repair-year').textContent = `(${year})`;
+            document.getElementById('stat-repair-cost').textContent = rp(repairs.filter(x => String(x.r.damaged || '').startsWith(year)).reduce((s2, x) => s2 + (Number(x.r.cost) || 0), 0));
+
+            document.getElementById('category-bars').innerHTML = barRows(topGroups(assets, a => a.category), total, '(Tanpa kategori)', 'goCategory');
+            document.getElementById('location-bars').innerHTML = barRows(topGroups(assets, a => a.location), total, '(Tanpa lokasi)', 'goLocation');
+
+            const oldestFirst = [...open].sort((x, y) => String(x.r.damaged).localeCompare(String(y.r.damaged))).slice(0, 8);
+            document.getElementById('repairing-list').innerHTML = oldestFirst.map(({ a, r }) => `
+                <button type="button" onclick="openRepairModal('${esc(a.id)}')" class="block w-full text-left py-2.5">
+                    <div class="font-semibold text-slate-800 truncate"><span class="font-mono text-xs">${esc(a.code)}</span> ${esc(a.name)}</div>
+                    <div class="text-xs text-slate-500">Sejak ${fmtDate(r.damaged)}${r.tech ? ' • ' + esc(r.tech) : ''}</div>
+                </button>`).join('') || '<p class="text-slate-400 py-2">Tidak ada perbaikan yang berjalan.</p>';
+
+            const last = [...(appData.opnames || [])].sort((x, y) => String(y.date).localeCompare(String(x.date)))[0];
+            if (last) {
+                const sm = last.status === 'closed' ? (last.summary || opnameCounts(last)) : opnameCounts(last);
+                document.getElementById('last-opname').innerHTML = `
+                    <div class="font-semibold text-slate-800">${esc(opnameLabel(last))} • ${fmtDate(last.date)}</div>
+                    <div class="text-xs mt-1">${sm.ada}/${sm.total} ditemukan${last.status === 'closed' ? ` • ${sm.tidak + sm.belum} tidak ditemukan • ${sm.salah} salah lokasi` : ' • masih berjalan'}</div>
+                    <button type="button" onclick="openOpnameModal()" class="mt-2 text-xs font-semibold text-brand-600">Buka Stock Opname</button>`;
+            } else {
+                document.getElementById('last-opname').innerHTML = '<p class="text-slate-400">Belum ada opname.</p>';
+            }
+
+            document.getElementById('recent-activity').innerHTML = appData.history.slice(0, 6).map(h => `
                 <div class="border-l-2 border-brand-600 pl-3">
-                    <p class="text-slate-800 font-medium">${h.desc}</p>
-                    <p class="text-xs text-slate-400">${h.user} • ${h.time}</p>
+                    <p class="text-slate-800 font-medium">${esc(h.desc)}</p>
+                    <p class="text-xs text-slate-400">${esc(h.user)} • ${esc(h.time)}</p>
                 </div>
             `).join('') || '<p class="text-slate-400">Belum ada aktivitas.</p>';
         }
@@ -1250,28 +1377,23 @@
             const total = appData.assets.length;
             document.getElementById('filter-total-count').textContent = total;
             const container = document.getElementById('category-filter-pills');
-
-            const allBtn = `
-                <button onclick="selectCategory('SEMUA')" class="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition ${activeCategory === 'SEMUA' ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-                    <i class="fa-solid fa-layer-group"></i> SEMUA
-                    <span class="px-1.5 py-0.5 rounded-full text-[11px] ${activeCategory === 'SEMUA' ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${total}</span>
-                </button>
-            `;
-
-            const catBtns = CATEGORIES.map(cat => {
-                const count = cat.id === 'RUSAK'
-                    ? appData.assets.filter(a => a.status === 'RUSAK' || a.category === 'RUSAK').length
-                    : appData.assets.filter(a => a.category === cat.id).length;
-                const active = activeCategory === cat.id;
-                return `
-                    <button onclick="selectCategory('${cat.id}')" class="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition ${active ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">
-                        <i class="fa-solid ${cat.icon}"></i> ${cat.label}
-                        <span class="px-1.5 py-0.5 rounded-full text-[11px] ${active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600'}">${count}</span>
-                    </button>
-                `;
-            }).join('');
-
-            container.innerHTML = allBtn + catBtns;
+            const isRusak = a => a.status === 'RUSAK' || a.category === 'RUSAK';
+            const countOf = id => id === 'RUSAK' ? appData.assets.filter(isRusak).length : appData.assets.filter(a => a.category === id).length;
+            const cls = active => active ? 'bg-brand-600 text-white border-brand-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+            const badge = active => active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-600';
+            const pill = (id, label, icon, n) => {
+                const active = activeCategory === id;
+                return `<button data-cat="${esc(id)}" onclick="selectCategory(this.dataset.cat)" class="px-3.5 py-2 rounded-full text-xs font-semibold flex items-center gap-2 border transition ${cls(active)}">
+                        <i class="fa-solid ${icon}"></i> ${esc(label)}
+                        <span class="px-1.5 py-0.5 rounded-full text-[11px] ${badge(active)}">${n}</span>
+                    </button>`;
+            };
+            const known = new Set(CATEGORIES.map(c => c.id));
+            const fixed = CATEGORIES.map(c => ({ ...c, n: countOf(c.id) }))
+                .filter(c => total === 0 || c.n > 0 || c.id === 'RUSAK' || activeCategory === c.id);
+            const extra = allCategories().filter(c => !known.has(c.id)).map(c => ({ ...c, n: countOf(c.id) }));
+            container.innerHTML = pill('SEMUA', 'SEMUA', 'fa-layer-group', total)
+                + [...fixed, ...extra].map(c => pill(c.id, c.label, c.icon, c.n)).join('');
         }
 
         function selectCategory(cat) {
@@ -1298,7 +1420,7 @@
             const prev = sel.value;
             const locations = [...new Set(appData.assets.map(a => String(a.location || '').trim()).filter(Boolean))].sort();
             sel.innerHTML = '<option value="">Semua Lokasi</option>' +
-                locations.map(loc => `<option value="${loc.replace(/"/g, '&quot;')}">${loc}</option>`).join('');
+                locations.map(loc => `<option value="${esc(loc)}">${esc(loc)}</option>`).join('');
             if (locations.includes(prev)) sel.value = prev;
         }
 
@@ -1425,7 +1547,7 @@
                 document.getElementById('asset-id').value = a.id;
                 document.getElementById('asset-code').value = a.code || '';
                 document.getElementById('asset-name').value = a.name || '';
-                document.getElementById('asset-category').value = a.category || 'CPU';
+                populateCategorySelect(a.category || 'CPU');
                 document.getElementById('asset-serial').value = a.serial || a.serialNumber || '';
                 document.getElementById('asset-acq-date').value = a.acqDate || a.tanggalPerolehan || '';
                 document.getElementById('asset-cost').value = a.cost ?? '';
@@ -1434,6 +1556,7 @@
                 document.getElementById('asset-status').value = String(a.status || '').toUpperCase() === 'RUSAK' ? 'RUSAK' : 'BAIK';
             } else {
                 document.getElementById('asset-modal-title').textContent = 'Tambah Aset Utility';
+                populateCategorySelect();
                 document.getElementById('asset-id').value = '';
                 document.getElementById('asset-code').value = '';
                 document.getElementById('asset-name').value = '';
@@ -1723,15 +1846,7 @@
                 repairRows.forEach(r => wr.addRow(r));
                 styleSheet(wr);
             }
-            const buf = await wb.xlsx.writeBuffer();
-            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+            await downloadWorkbook(wb, `Utility_Support_${new Date().toISOString().slice(0, 10)}.xlsx`);
             showToast('Export Excel berhasil.', 'success');
         }
 
@@ -2258,9 +2373,18 @@
             ws.views = [{ state: 'frozen', ySplit: 1 }];
         }
 
-        async function downloadWorkbook(wb, filename) {
-            const buf = await wb.xlsx.writeBuffer();
-            const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        // di aplikasi Android (WebView) file dikirim ke kode aplikasi; di browser memakai unduhan biasa
+        async function saveBlobFile(blob, filename) {
+            if (window.AndroidBridge && typeof window.AndroidBridge.saveFile !== 'undefined') {
+                const dataUrl = await new Promise((resolve, reject) => {
+                    const r = new FileReader();
+                    r.onloadend = () => resolve(r.result);
+                    r.onerror = reject;
+                    r.readAsDataURL(blob);
+                });
+                window.AndroidBridge.saveFile(filename, blob.type || 'application/octet-stream', String(dataUrl).split(',')[1] || '');
+                return;
+            }
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
             a.download = filename;
@@ -2268,6 +2392,11 @@
             a.click();
             a.remove();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        }
+
+        async function downloadWorkbook(wb, filename) {
+            const buf = await wb.xlsx.writeBuffer();
+            await saveBlobFile(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }), filename);
         }
 
         // ===== FOTO ASET =====
@@ -2908,7 +3037,8 @@
 
         function printLabels(ids) {
             if (typeof qrcode === 'undefined') return showToast('Library QR belum termuat. Periksa koneksi internet.', 'error');
-            if (/; wv\)/.test(navigator.userAgent)) return showToast('Cetak label dilakukan dari browser komputer, bukan dari aplikasi Android.', 'info');
+            const nativePrint = !!(window.AndroidBridge && typeof window.AndroidBridge.printPage !== 'undefined');
+            if (!nativePrint && /; wv\)/.test(navigator.userAgent)) return showToast('Perbarui aplikasi Android untuk mencetak label, atau cetak dari browser komputer.', 'info');
             const list = (ids || []).map(id => appData.assets.find(a => a.id === id)).filter(a => a && a.code);
             if (!list.length) return showToast('Tidak ada aset untuk dicetak.', 'error');
             if (list.length > 300 && !confirm(`Cetak ${list.length} label sekaligus?`)) return;
@@ -2928,9 +3058,14 @@
                 document.body.classList.remove('printing-labels');
                 sheet.innerHTML = '';
                 window.removeEventListener('afterprint', done);
+                window.onNativePrintDone = null;
             };
             window.addEventListener('afterprint', done);
-            setTimeout(() => window.print(), 150);
+            if (nativePrint) window.onNativePrintDone = done;
+            setTimeout(() => {
+                try { if (nativePrint) window.AndroidBridge.printPage('Label Aset'); else window.print(); }
+                catch { done(); showToast('Gagal membuka dialog cetak.', 'error'); }
+            }, 150);
         }
 
         // ===== SCAN QR =====
@@ -3158,6 +3293,65 @@
             closeScanner();
             openAssetModal('');
             document.getElementById('asset-code').value = code;
+        }
+
+        // ===== PULIHKAN BACKUP =====
+        function backupLabel(name) {
+            let m = name.match(/^utility_data-(\d{4})-(\d{2})-(\d{2})\.json$/);
+            if (m) return `Backup ${m[3]}/${m[2]}/${m[1]}`;
+            m = name.match(/^pre-restore-(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/);
+            if (m) return `Salinan pengaman ${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]} UTC`;
+            return name;
+        }
+
+        async function openRestoreModal() {
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat memulihkan backup.', 'error');
+            document.getElementById('restore-modal').classList.remove('hidden');
+            const box = document.getElementById('restore-list');
+            box.innerHTML = '<p class="text-slate-400 py-3 text-center">Memuat daftar backup...</p>';
+            try {
+                const res = await fetch(`${API_URL}/backups`, { headers: authHeaders() });
+                if (res.status === 401) { closeRestoreModal(); return handleSessionExpired(); }
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+                box.innerHTML = (j.files || []).map(f => `
+                    <div class="py-3 flex items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-800 truncate">${esc(backupLabel(f.name))}</div>
+                            <div class="text-xs text-slate-400 truncate">${esc(f.name)} • ${Math.max(1, Math.round((f.size || 0) / 1024))} KB</div>
+                        </div>
+                        <button data-name="${esc(f.name)}" onclick="restoreBackup(this.dataset.name)" class="shrink-0 px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold">Pulihkan</button>
+                    </div>`).join('') || '<p class="text-slate-400 py-3 text-center">Belum ada backup. Klik "Backup sekarang" dulu.</p>';
+            } catch (err) {
+                box.innerHTML = `<p class="text-rose-600 py-3 text-center">Gagal memuat daftar backup: ${esc(err.message)}</p>`;
+            }
+        }
+
+        function closeRestoreModal() {
+            document.getElementById('restore-modal').classList.add('hidden');
+        }
+
+        async function restoreBackup(name) {
+            if (!isCurrentUserAdmin()) return showToast('Hanya admin yang dapat memulihkan backup.', 'error');
+            if (!confirm(`Pulihkan data dari "${backupLabel(name)}"?\n\nAset, History Musnah, riwayat, dan opname akan diganti dengan isi backup (daftar user tidak berubah).\nData saat ini disimpan dulu sebagai salinan pengaman.\n\nPerubahan di perangkat ini yang belum tersimpan akan hilang.`)) return;
+            const buttons = document.querySelectorAll('#restore-list button');
+            buttons.forEach(b => b.disabled = true);
+            try {
+                const res = await fetch(`${API_URL}/restore`, { method: 'POST', headers: authHeaders(), body: JSON.stringify({ name }) });
+                if (res.status === 401) { closeRestoreModal(); return handleSessionExpired(); }
+                const j = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(j.error || `HTTP ${res.status}`);
+                // paksa data di perangkat ini mengikuti server (tanpa digabung dengan data lama)
+                syncBase = null;
+                try { localStorage.removeItem('utility_support_base_v1'); } catch {}
+                syncConfig.sha = '';
+                await pullFromGitHub(true);
+                closeRestoreModal();
+                showToast(`Data dipulihkan dari ${backupLabel(name)}.`, 'success');
+            } catch (err) {
+                showToast(`Pemulihan gagal: ${err.message}`, 'error');
+                buttons.forEach(b => b.disabled = false);
+            }
         }
 
         // ===== BACKUP =====

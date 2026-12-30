@@ -538,7 +538,7 @@
                             <button type="button" onclick="bulkMusnah()" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold"><i class="fa-regular fa-trash-can"></i> Musnahkan terpilih</button>
                         </div>
                     </div>
-                    <div class="overflow-x-auto">
+                    <div class="hidden md:block overflow-x-auto">
                         <table class="w-full text-left border-collapse text-sm">
                             <thead>
                                 <tr class="bg-slate-700 text-white text-[11px] uppercase tracking-wider">
@@ -575,6 +575,25 @@
                             </thead>
                             <tbody id="inventory-tbody" class="divide-y divide-slate-100"></tbody>
                         </table>
+                    </div>
+
+                    <!-- Tampilan kartu untuk layar kecil -->
+                    <div class="md:hidden">
+                        <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-slate-100 bg-slate-50">
+                            <label class="flex items-center gap-2 text-xs font-semibold text-slate-600">
+                                <input type="checkbox" id="select-all-cards" onchange="toggleSelectAll(this.checked)" class="w-5 h-5"> Pilih semua
+                            </label>
+                            <select id="mobile-sort" onchange="setMobileSort(this.value)" class="px-2 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">
+                                <option value="code:asc">Kode A-Z</option>
+                                <option value="code:desc">Kode Z-A</option>
+                                <option value="name:asc">Nama A-Z</option>
+                                <option value="category:asc">Kategori A-Z</option>
+                                <option value="location:asc">Lokasi A-Z</option>
+                                <option value="cost:desc">Biaya tertinggi</option>
+                                <option value="cost:asc">Biaya terendah</option>
+                            </select>
+                        </div>
+                        <div id="inventory-cards" class="divide-y divide-slate-100"></div>
                     </div>
                 </div>
             </section>
@@ -1535,6 +1554,7 @@
                     </tr>
                 `;
             }).join('') || '<tr><td colspan="11" class="py-8 text-center text-slate-400">Tidak ada data aset.</td></tr>';
+            renderInventoryCards(filtered);
             updateBulkBar();
         }
 
@@ -1606,17 +1626,80 @@
             pushToGitHub(`Save asset ${payload.code}`, true);
         }
 
+        // ===== TAMPILAN KARTU (HP) =====
+        let cardLimit = 50, cardKey = '';
+
+        function inventoryCard(a) {
+            const isOk = String(a.status || '').toUpperCase() !== 'RUSAK' && a.category !== 'RUSAK';
+            const serial = a.serial || a.serialNumber || '-';
+            const id = esc(a.id);
+            const act = 'p-2.5 rounded-xl bg-slate-50 border border-slate-200';
+            return `
+                <div class="p-3 flex gap-3">
+                    <input type="checkbox" class="row-check mt-1 w-5 h-5 shrink-0" data-id="${id}" ${selectedIds.has(a.id) ? 'checked' : ''} onchange="toggleSelect(this.dataset.id, this.checked)">
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-xs font-bold text-slate-900 break-all">${esc(a.code || '-')}</span>
+                            <span class="shrink-0 px-2.5 py-0.5 rounded-full text-xs font-semibold ${isOk ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${isOk ? 'OK' : 'RUSAK'}</span>
+                        </div>
+                        <div class="font-semibold text-slate-900 text-sm mt-0.5 break-words">${esc(a.name || '-')}</div>
+                        <div class="text-xs text-slate-500 mt-0.5 break-words">${esc(a.category || '-')}</div>
+                        <div class="text-xs text-slate-500 mt-1 flex flex-wrap gap-x-3 gap-y-0.5">
+                            <span><i class="fa-solid fa-location-dot"></i> ${esc(a.location || '-')}</span>
+                            <span>SN: <span class="font-mono break-all">${esc(serial)}</span></span>
+                        </div>
+                        <div class="text-xs text-slate-500 mt-0.5 flex flex-wrap gap-x-3">
+                            <span>Biaya: Rp ${formatRupiah(a.cost)}</span><span>Jml: ${formatQty(a.qty)}</span>
+                        </div>
+                        <div class="flex items-center gap-2 mt-2">
+                            <button type="button" onclick="openRepairModal('${id}')" title="Perbaikan" class="${act} text-amber-600"><i class="fa-solid fa-screwdriver-wrench"></i></button>
+                            <button type="button" onclick="printLabels(['${id}'])" title="Cetak label QR" class="${act} text-slate-600"><i class="fa-solid fa-qrcode"></i></button>
+                            <button type="button" onclick="openAssetModal('${id}')" title="Edit" class="${act} text-brand-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                            <button type="button" onclick="moveToMusnah('${id}')" title="Musnahkan" class="${act} text-rose-600"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function renderInventoryCards(filtered) {
+            const box = document.getElementById('inventory-cards');
+            if (!box) return;
+            const val = id => document.getElementById(id)?.value || '';
+            const key = ['search-input', 'filter-code', 'filter-serial', 'filter-location', 'filter-condition', 'filter-date-from', 'filter-date-to']
+                .map(val).join('|') + `|${activeCategory}|${inventorySort.key}|${inventorySort.dir}`;
+            if (key !== cardKey) { cardKey = key; cardLimit = 50; }
+            const shown = filtered.slice(0, cardLimit);
+            const more = filtered.length - shown.length;
+            box.innerHTML = (shown.map(inventoryCard).join('') + (more > 0
+                ? `<div class="p-3"><button type="button" onclick="showMoreCards()" class="w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Tampilkan lebih banyak (${more} lagi)</button></div>` : ''))
+                || '<p class="py-8 text-center text-slate-400 text-sm">Tidak ada data aset.</p>';
+            const sel = document.getElementById('mobile-sort');
+            if (sel) sel.value = `${inventorySort.key}:${inventorySort.dir}`;
+        }
+
+        function showMoreCards() {
+            cardLimit += 50;
+            renderInventory();
+        }
+
+        function setMobileSort(v) {
+            const [key, dir] = v.split(':');
+            inventorySort = { key, dir };
+            renderInventory();
+        }
+
         // ===== PILIH & MUSNAHKAN MASSAL =====
         function updateBulkBar() {
             const existing = new Set(appData.assets.map(a => a.id));
             selectedIds = new Set([...selectedIds].filter(id => existing.has(id)));
             const bar = document.getElementById('bulk-bar');
-            const all = document.getElementById('select-all');
             const shownSelected = lastFiltered.filter(a => selectedIds.has(a.id)).length;
-            if (all) {
+            ['select-all', 'select-all-cards'].forEach(idName => {
+                const all = document.getElementById(idName);
+                if (!all) return;
                 all.checked = lastFiltered.length > 0 && shownSelected === lastFiltered.length;
                 all.indeterminate = shownSelected > 0 && shownSelected < lastFiltered.length;
-            }
+            });
             if (!bar) return;
             bar.classList.toggle('hidden', selectedIds.size === 0);
             document.getElementById('bulk-count').textContent = `${selectedIds.size} aset dipilih`;
@@ -1624,18 +1707,19 @@
 
         function toggleSelect(id, checked) {
             if (checked) selectedIds.add(id); else selectedIds.delete(id);
+            document.querySelectorAll('.row-check').forEach(cb => { if (cb.dataset.id === id) cb.checked = checked; });
             updateBulkBar();
         }
 
         function toggleSelectAll(checked) {
             lastFiltered.forEach(a => { if (checked) selectedIds.add(a.id); else selectedIds.delete(a.id); });
-            document.querySelectorAll('#inventory-tbody .row-check').forEach(cb => { cb.checked = checked; });
+            document.querySelectorAll('.row-check').forEach(cb => { cb.checked = checked; });
             updateBulkBar();
         }
 
         function clearSelection() {
             selectedIds.clear();
-            document.querySelectorAll('#inventory-tbody .row-check').forEach(cb => { cb.checked = false; });
+            document.querySelectorAll('.row-check').forEach(cb => { cb.checked = false; });
             updateBulkBar();
         }
 
@@ -2082,6 +2166,7 @@
             const dot = document.getElementById('sync-dot');
             const label = document.getElementById('sync-text');
             label.textContent = text;
+            if (mode === 'synced') badge.title = 'Terakhir sinkron: ' + new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
             badge.className = 'px-3 py-1.5 rounded-full text-xs font-semibold flex items-center gap-1.5 border transition ';
             if (mode === 'synced') {
                 badge.className += 'bg-emerald-50 text-emerald-700 border-emerald-200';
@@ -2245,16 +2330,37 @@
         }
 
         let syncChain = Promise.resolve();
-        function pullFromGitHub(silent = false) {
-            syncChain = syncChain.then(() => doPull(silent), () => doPull(silent));
+        let syncPending = 0;
+        function pullFromGitHub(silent = false, announce = false) {
+            syncPending++;
+            const run = () => doPull(silent, announce);
+            syncChain = syncChain.then(run, run).finally(() => { syncPending--; });
             return syncChain;
         }
         function pushToGitHub(message = 'Update Utility Support data', silent = false) {
-            syncChain = syncChain.then(() => doPush(message, silent), () => doPush(message, silent));
+            syncPending++;
+            const run = () => doPush(message, silent);
+            syncChain = syncChain.then(run, run).finally(() => { syncPending--; });
             return syncChain;
         }
 
-        async function doPull(silent) {
+        // tarik data terbaru secara otomatis: saat aplikasi dibuka kembali, koneksi pulih, dan tiap beberapa menit
+        let lastAutoPull = 0;
+        function autoRefresh(force = false) {
+            if (!currentUser || !localStorage.getItem(AUTH_KEY)) return;
+            if (document.visibilityState !== 'visible' || navigator.onLine === false) return;
+            if (syncPending > 0) return;
+            const now = Date.now();
+            if (!force && now - lastAutoPull < 20000) return;
+            lastAutoPull = now;
+            pullFromGitHub(true, true);
+        }
+        setInterval(() => autoRefresh(), 3 * 60 * 1000);
+        document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoRefresh(); });
+        window.addEventListener('focus', () => autoRefresh());
+        window.addEventListener('online', () => autoRefresh(true));
+
+        async function doPull(silent, announce = false) {
             if (!localStorage.getItem(AUTH_KEY)) {
                 setSyncStatus('local', 'Local Mode');
                 return false;
@@ -2271,7 +2377,7 @@
                 const json = await res.json();
                 const m = mergeRemoteIntoLocal(parseRemote(json.content), json.sha);
                 setSyncStatus('synced', 'Synced');
-                notifyMerge(m.conflicts, false);
+                notifyMerge(m.conflicts, announce && m.changed);
                 if (!silent) showToast('Data ditarik dari GitHub.', 'success');
                 if (!jeq(localSnapshot(), snapshotOf(m.remote))) {
                     return await doPush('Gabungkan perubahan lokal', true); // ada perubahan lokal yang belum terkirim

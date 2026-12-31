@@ -599,6 +599,22 @@
             </section>
 
             <!-- TAB 3: RIWAYAT -->
+            <section id="tab-perangkat" class="hidden space-y-4">
+                <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h2 class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-network-wired text-brand-600"></i> Perangkat Jaringan</h2>
+                            <p id="devices-result-count" class="text-xs text-slate-500 mt-0.5">Menampilkan 0 data</p>
+                        </div>
+                        <button type="button" onclick="openDeviceModal()" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold flex items-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-plus"></i> Tambah Perangkat
+                        </button>
+                    </div>
+                    <input id="device-search" type="text" oninput="renderDevices()" placeholder="Cari nama, IP, serial number, lokasi, atau No Aktiva terkait..." class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    <div id="devices-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+                </div>
+            </section>
+
             <section id="tab-riwayat" class="hidden space-y-4">
                 <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm space-y-4">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -714,12 +730,15 @@
         </main>
 
         <!-- Mobile Bottom Nav -->
-        <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-4 text-xs">
+        <nav class="sm:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-slate-200 grid grid-cols-5 text-xs">
             <button data-tab="ringkasan" onclick="switchTab('ringkasan')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-brand-600 font-semibold">
                 <i class="fa-solid fa-chart-pie"></i><span>Ringkasan</span>
             </button>
             <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
                 <i class="fa-solid fa-boxes-stacked"></i><span>Inventory</span>
+            </button>
+            <button data-tab="perangkat" onclick="switchTab('perangkat')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
+                <i class="fa-solid fa-network-wired"></i><span>Perangkat</span>
             </button>
             <button data-tab="riwayat" onclick="switchTab('riwayat')" class="nav-btn py-2.5 flex flex-col items-center gap-1 text-slate-500">
                 <i class="fa-solid fa-clock-rotate-left"></i><span>Riwayat</span>
@@ -736,6 +755,9 @@
             </button>
             <button data-tab="inventory" onclick="switchTab('inventory')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-boxes-stacked mr-1.5"></i>Inventory
+            </button>
+            <button data-tab="perangkat" onclick="switchTab('perangkat')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
+                <i class="fa-solid fa-network-wired mr-1.5"></i>Perangkat
             </button>
             <button data-tab="riwayat" onclick="switchTab('riwayat')" class="nav-btn px-4 py-2 rounded-full text-sm font-semibold text-slate-600 hover:bg-slate-100">
                 <i class="fa-solid fa-clock-rotate-left mr-1.5"></i>Riwayat
@@ -816,6 +838,51 @@
                 </div>
                 <div class="flex justify-end gap-2 pt-3">
                     <button type="button" onclick="closeAssetModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL TAMBAH/EDIT PERANGKAT -->
+    <div id="device-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-md rounded-2xl shadow-xl overflow-hidden max-h-[92vh] flex flex-col">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+                <h3 id="device-modal-title" class="font-bold text-slate-900 flex items-center gap-2"><i class="fa-solid fa-network-wired text-brand-600"></i> Tambah Perangkat</h3>
+                <button type="button" onclick="closeDeviceModal()" class="text-slate-400 hover:text-slate-600"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="handleSaveDevice(event)" class="p-5 overflow-y-auto space-y-3">
+                <input type="hidden" id="device-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Perangkat *</label>
+                    <input type="text" id="device-name" required placeholder="mis. Access Point Gudang A" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">IP Address *</label>
+                        <input type="text" id="device-ip" required placeholder="192.168.1.10" inputmode="decimal" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600 font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">Serial Number</label>
+                        <input type="text" id="device-serial" placeholder="-" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600 font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">No Aktiva Terkait (opsional)</label>
+                    <input type="text" id="device-asset-code" list="device-asset-codes" placeholder="Hubungkan ke aset di Inventory" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600 font-mono">
+                    <datalist id="device-asset-codes"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Lokasi</label>
+                    <input type="text" id="device-location" list="device-locations" placeholder="mis. Gudang A" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                    <datalist id="device-locations"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan</label>
+                    <input type="text" id="device-notes" placeholder="opsional" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none focus:border-brand-600">
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeDeviceModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold">Batal</button>
                     <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold">Simpan</button>
                 </div>
             </form>
@@ -1139,6 +1206,7 @@
                         ],
                         musnah: [],
                         opnames: [],
+                        devices: [],
                         history: [{ time: new Date().toLocaleString('id-ID'), type: 'INIT', desc: 'Inisialisasi data Utility Support', user: 'system' }],
                         users: [...DEFAULT_USERS]
                     };
@@ -1147,11 +1215,12 @@
                     assets: Array.isArray(raw.assets) ? raw.assets : [],
                     musnah: Array.isArray(raw.musnah) ? raw.musnah : [],
                     opnames: Array.isArray(raw.opnames) ? raw.opnames : [],
+                    devices: Array.isArray(raw.devices) ? raw.devices : [],
                     history: Array.isArray(raw.history) ? raw.history : [],
                     users: normalizeUsersList(raw.users)
                 };
             } catch {
-                return { assets: [], musnah: [], opnames: [], history: [], users: [...DEFAULT_USERS] };
+                return { assets: [], musnah: [], opnames: [], devices: [], history: [], users: [...DEFAULT_USERS] };
             }
         }
 
@@ -1244,7 +1313,7 @@
 
         function switchTab(tab) {
             activeTab = tab;
-            ['ringkasan', 'inventory', 'riwayat', 'setting'].forEach(t => {
+            ['ringkasan', 'inventory', 'perangkat', 'riwayat', 'setting'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
             });
             document.querySelectorAll('.nav-btn').forEach(btn => {
@@ -1300,6 +1369,7 @@
             renderDashboard();
             renderCategoryPills();
             renderInventory();
+            renderDevices();
             renderHistory();
             renderUsersList();
             document.getElementById('musnah-btn-count').textContent = appData.musnah.length;
@@ -2207,7 +2277,7 @@
 
         function snapshotOf(d) {
             return {
-                assets: d.assets || [], musnah: d.musnah || [], opnames: d.opnames || [], history: d.history || [],
+                assets: d.assets || [], musnah: d.musnah || [], opnames: d.opnames || [], devices: d.devices || [], history: d.history || [],
                 users: (d.users || []).map(u => ({ ...u, password: '' }))
             };
         }
@@ -2277,6 +2347,7 @@
             const b = base || {};
             const assets = mergeList(b.assets, local.assets, remote.assets, x => x.id, (bi, li, ri) => mergeAsset(bi, li, ri, st));
             const musnah = mergeList(b.musnah, local.musnah, remote.musnah, x => x.id, (bi, li, ri) => (bi && jeq(li, bi)) ? ri : li);
+            const devices = mergeList(b.devices, local.devices, remote.devices, x => x.id, (bi, li, ri) => (bi && jeq(li, bi)) ? ri : li);
             const mIds = new Set(musnah.map(x => x.id));
             const strip = u => ({ ...u, password: '' });
             const users = mergeList(b.users, local.users, remote.users, u => u.username, (bi, li, ri) => {
@@ -2294,7 +2365,7 @@
                 oMap.set(l.id, oMap.has(l.id) ? mergeOpname(bo, l, oMap.get(l.id)) : l);
             });
             const opnames = [...oMap.values()].sort((x, y) => String(y.date).localeCompare(String(x.date))).slice(0, 30);
-            return { data: { assets: assets.filter(a => !mIds.has(a.id)), musnah, opnames, history, users }, conflicts: st.conflicts };
+            return { data: { assets: assets.filter(a => !mIds.has(a.id)), musnah, opnames, devices, history, users }, conflicts: st.conflicts };
         }
 
         function parseRemote(b64) {
@@ -2304,6 +2375,7 @@
                 assets: r.assets,
                 musnah: Array.isArray(r.musnah) ? r.musnah : [],
                 opnames: Array.isArray(r.opnames) ? r.opnames : [],
+                devices: Array.isArray(r.devices) ? r.devices : [],
                 history: Array.isArray(r.history) ? r.history : [],
                 users: Array.isArray(r.users) ? normalizeUsersList(r.users) : []
             };
@@ -2421,6 +2493,7 @@
                         assets: appData.assets,
                         musnah: appData.musnah,
                         opnames: appData.opnames || [],
+                        devices: appData.devices || [],
                         history: appData.history,
                         users: normalizeUsersList(appData.users)
                     };
@@ -3131,6 +3204,120 @@
             const slug = String(opnameLabel(s)).replace(/[^A-Za-z0-9]+/g, '_');
             await downloadWorkbook(wb, `Opname_${slug}_${String(s.date).slice(0, 10)}.xlsx`);
             showToast('Export opname berhasil.', 'success');
+        }
+
+        // ===== PERANGKAT JARINGAN (IP & SN) =====
+        const IPV4_RE = /^(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d{2}|[1-9]?\d)){3}$/;
+
+        function findAssetByCode(code) {
+            const k = String(code || '').trim().toLowerCase();
+            if (!k) return null;
+            return appData.assets.find(a => String(a.code || '').trim().toLowerCase() === k) || null;
+        }
+
+        function openDeviceModal(id = '') {
+            const codes = [...new Set(appData.assets.map(a => a.code).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            document.getElementById('device-asset-codes').innerHTML = codes.map(c => `<option value="${esc(c)}"></option>`).join('');
+            const locs = [...new Set(appData.devices.map(d => d.location).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+            document.getElementById('device-locations').innerHTML = locs.map(l => `<option value="${esc(l)}"></option>`).join('');
+
+            const d = id ? appData.devices.find(x => x.id === id) : null;
+            document.getElementById('device-modal-title').textContent = d ? 'Edit Perangkat' : 'Tambah Perangkat';
+            document.getElementById('device-id').value = d ? d.id : '';
+            document.getElementById('device-name').value = d ? d.name : '';
+            document.getElementById('device-ip').value = d ? d.ip : '';
+            document.getElementById('device-serial').value = d ? d.serial : '';
+            document.getElementById('device-asset-code').value = d ? d.assetCode || '' : '';
+            document.getElementById('device-location').value = d ? d.location || '' : '';
+            document.getElementById('device-notes').value = d ? d.notes || '' : '';
+            document.getElementById('device-modal').classList.remove('hidden');
+            document.getElementById('device-name').focus();
+        }
+
+        function closeDeviceModal() {
+            document.getElementById('device-modal').classList.add('hidden');
+        }
+
+        function handleSaveDevice(e) {
+            e.preventDefault();
+            const id = document.getElementById('device-id').value;
+            const name = document.getElementById('device-name').value.trim();
+            const ip = document.getElementById('device-ip').value.trim();
+            const serial = document.getElementById('device-serial').value.trim();
+            const assetCode = document.getElementById('device-asset-code').value.trim();
+            const location = document.getElementById('device-location').value.trim();
+            const notes = document.getElementById('device-notes').value.trim();
+            if (!name) return showToast('Nama perangkat wajib diisi.', 'error');
+            if (!IPV4_RE.test(ip)) return showToast('Format IP Address tidak valid. Contoh: 192.168.1.10', 'error');
+            if (assetCode && !findAssetByCode(assetCode)) {
+                if (!confirm(`No Aktiva "${assetCode}" tidak ditemukan di Inventory. Simpan tetap?`)) return;
+            }
+            const dupIp = appData.devices.find(x => x.id !== id && String(x.ip).trim() === ip);
+            if (dupIp && !confirm(`IP ${ip} sudah dipakai perangkat "${dupIp.name}". Simpan juga?`)) return;
+
+            if (id) {
+                const d = appData.devices.find(x => x.id === id);
+                if (!d) return;
+                Object.assign(d, { name, ip, serial, assetCode, location, notes });
+                addHistory('PERANGKAT', `Mengubah perangkat ${name} (${ip})`);
+            } else {
+                appData.devices.unshift({
+                    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name, ip, serial, assetCode, location, notes,
+                    createdAt: new Date().toISOString(), by: currentUser ? currentUser.username : 'system'
+                });
+                addHistory('PERANGKAT', `Menambah perangkat ${name} (${ip})`);
+            }
+            saveLocalData();
+            closeDeviceModal();
+            renderDevices();
+            showToast('Perangkat tersimpan.', 'success');
+            pushToGitHub(`Simpan perangkat ${name}`, true);
+        }
+
+        function deleteDevice(id) {
+            const d = appData.devices.find(x => x.id === id);
+            if (!d) return;
+            if (!confirm(`Hapus perangkat "${d.name}" (${d.ip})?`)) return;
+            appData.devices = appData.devices.filter(x => x.id !== id);
+            addHistory('PERANGKAT', `Menghapus perangkat ${d.name} (${d.ip})`);
+            saveLocalData();
+            renderDevices();
+            showToast('Perangkat dihapus.', 'info');
+            pushToGitHub(`Hapus perangkat ${d.name}`, true);
+        }
+
+        function deviceCard(d) {
+            const asset = d.assetCode ? findAssetByCode(d.assetCode) : null;
+            const id = esc(d.id);
+            return `
+                <div class="p-4 rounded-xl border border-slate-200 bg-white">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="font-semibold text-slate-900 break-words">${esc(d.name)}</div>
+                            <div class="font-mono text-sm text-brand-700 mt-0.5">${esc(d.ip)}</div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="openDeviceModal('${id}')" title="Edit" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-brand-600"><i class="fa-regular fa-pen-to-square"></i></button>
+                            <button type="button" onclick="deleteDevice('${id}')" title="Hapus" class="w-8 h-8 rounded-lg bg-slate-50 hover:bg-slate-100 text-rose-600"><i class="fa-regular fa-trash-can"></i></button>
+                        </div>
+                    </div>
+                    <div class="text-xs text-slate-500 mt-2 space-y-1">
+                        <div>SN: <span class="font-mono">${esc(d.serial || '-')}</span></div>
+                        ${d.location ? `<div><i class="fa-solid fa-location-dot"></i> ${esc(d.location)}</div>` : ''}
+                        ${d.assetCode ? `<div><i class="fa-solid fa-link"></i> ${asset ? `<button type="button" onclick="openAssetModal('${esc(asset.id)}')" class="text-brand-600 font-semibold">${esc(d.assetCode)} — ${esc(asset.name)}</button>` : `<span class="text-amber-600">${esc(d.assetCode)} (tidak ditemukan)</span>`}</div>` : ''}
+                        ${d.notes ? `<div class="italic">${esc(d.notes)}</div>` : ''}
+                    </div>
+                </div>`;
+        }
+
+        function renderDevices() {
+            const q = (document.getElementById('device-search')?.value || '').trim().toLowerCase();
+            const list = (appData.devices || []).filter(d => !q || [d.name, d.ip, d.serial, d.location, d.assetCode]
+                .some(v => String(v || '').toLowerCase().includes(q)));
+            list.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'id', { sensitivity: 'base' }));
+            document.getElementById('devices-result-count').textContent = `Menampilkan ${list.length} data`;
+            document.getElementById('devices-list').innerHTML = list.map(deviceCard).join('')
+                || '<p class="text-slate-400 text-sm text-center py-8 col-span-full">Belum ada perangkat. Klik "Tambah Perangkat" untuk mulai.</p>';
         }
 
         // ===== LABEL QR =====
